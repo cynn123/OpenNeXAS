@@ -229,6 +229,9 @@ public:
     std::function<uint32_t(const std::string&, int)> file_crc;
     // Majikoi A 0x02a: 0 = the running engine's own file name, 1..4 = the game's other programs.
     std::function<std::string(int)> program_file;
+    std::function<std::pair<int, int>()> background_size; // of the picture that shows
+    // Parfait Remake: the file of a system voice (what for, character: -1 the settings', -2 any), "" for none.
+    std::function<std::string(int, int)> system_voice_file;
     // Majikoi A 0x00b..0x00d: the code of the single edition's engine; null when it cannot be read.
     std::function<const ProgramCode*()> program_code;
     // Event Mode play list queries (Majikoi A 0x050 / 0x051, EXE A-1 0x508190 / 0x4b1fc0).
@@ -279,6 +282,7 @@ private:
     bool call_builtin_parfait(const ScriptProgram& prog, uint32_t id, int argc, VmWait& wait);
     bool call_builtin_majikoi_s(const ScriptProgram& prog, uint32_t id, int argc, VmWait& wait);
     bool call_builtin_majikoi_a(const ScriptProgram& prog, uint32_t id, int argc, VmWait& wait);
+    bool call_builtin_parfait_remake(const ScriptProgram& prog, uint32_t id, int argc, VmWait& wait);
     int64_t now() const { return clock ? clock() : own_clock_; }
     // A builtin's time scaled by an effect speed: frames × (32 - speed) / 16.
     int screen_ms(int value) const;

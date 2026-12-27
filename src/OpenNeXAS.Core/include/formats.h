@@ -37,6 +37,7 @@ public:
     bool is_string(int col) const { return col >= 0 && col < columns_ && types_[col] == 1; }
     int32_t get_int(int row, int col) const;
     const std::string& get_str(int row, int col) const;
+    void set_int(int row, int col, int32_t value); // a number's cell only
 
 private:
     using Cell = std::variant<int32_t, std::string>;

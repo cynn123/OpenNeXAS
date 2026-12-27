@@ -596,7 +596,9 @@ ImageLayer Game::animated(const LayerView& v) const {
     if (!profile().is_majikoi_family() || !l.is_spm()) return l;
     const SpmFile* spm = const_cast<Engine&>(engine_).load_spm(l.file);
     if (!spm || l.frame < 0 || l.frame >= static_cast<int>(spm->animations.size())) return l;
-    int f = spm->animations[l.frame].frame_at(v.anim_ticks, (l.flags & 0x400) == 0);
+    const SpmAnimation& anim = spm->animations[l.frame];
+    int f = l.step >= 0 && l.step < static_cast<int>(anim.steps.size()) ? anim.steps[l.step].frame
+                                                                       : anim.frame_at(v.anim_ticks, (l.flags & 0x400) == 0);
     if (f >= 0) l.frame = f;
     return l;
 }

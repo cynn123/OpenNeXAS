@@ -211,6 +211,8 @@ public:
     // Load a Majikoi S .nmv overlay animation by name (LRU cached), or null.
     const NmvFile* load_nmv(const std::string& name) const;
     // Pixel width/height of an ImageLayer (image, SPM, .nmv, or #visual:<row>).
+    // An .spm layer names an animation: the same layer with the picture that starts it in `frame`, as pieces() wants it.
+    ImageLayer still(const ImageLayer& layer);
     std::pair<int, int> layer_size(const ImageLayer& layer);
     // Pixel alpha hit-test on an SPM/ANI piece (Aozora CButton 0x402f10: surface->vt[0x98](sx, sy) != 0).
     bool piece_opaque(const Piece& p, double lx, double ly);

@@ -360,6 +360,11 @@ Json Engine::capture(bool at_choice) {
         sc["MessageShownBefore"] = static_cast<int>(scene_.message.shown_before);
     }
     sc["FaceRow"] = scene_.face_row;
+    if (!scene_.hidden_faces.empty()) {
+        Json hidden = Json::array();
+        for (int who : scene_.hidden_faces) hidden.push_back(who);
+        sc["HiddenFaces"] = hidden;
+    }
     sc["FaceFile"] = scene_.face_file.empty() ? Json() : Json(scene_.face_file);
     Json choices = Json::array();
     for (const auto& c : scene_.choices) {
@@ -390,6 +395,7 @@ Json Engine::capture(bool at_choice) {
     sc["SkipJump"] = scene_.skip_jump;
     sc["AllTextRead"] = scene_.all_text_read;
     sc["SaveCaption"] = scene_.save_caption;
+    if (!scene_.event_name.empty()) sc["EventName"] = scene_.event_name;
     sc["EventId"] = scene_.event_id;
     sc["BackgroundSpot"] = scene_.background_spot;
     if (!scene_.bg_overlays.empty()) {
@@ -723,6 +729,8 @@ bool Engine::restore(const Json& save) {
     }
     ++scene_.message_serial;
     scene_.face_row = sc["FaceRow"].as_int(-1);
+    scene_.hidden_faces.clear();
+    for (const auto& who : sc["HiddenFaces"].items()) scene_.hidden_faces.insert(who.as_int());
     scene_.face_file = sc["FaceFile"].as_string();
     scene_.message_was_read = true;
     for (const auto& c : sc["Choices"].items()) scene_.choices.push_back({c["Value"].as_int(), c["Text"].as_string()});
@@ -740,6 +748,7 @@ bool Engine::restore(const Json& save) {
     scene_.skip_jump = sc["SkipJump"].as_bool();
     scene_.all_text_read = sc["AllTextRead"].as_bool();
     scene_.save_caption = sc["SaveCaption"].as_string();
+    scene_.event_name = sc["EventName"].as_string();
     scene_.event_id = sc["EventId"].as_int(-1);
     scene_.background_spot = sc["BackgroundSpot"].as_int(0);
     scene_.bg_overlays.clear();

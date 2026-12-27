@@ -1,9 +1,12 @@
 #include "engine/engine_internal.h"
 #include "baldr_dive1.h"
+#include "parfait_remake.h"
 
 #include "text_layout.h"
 
 #include <zlib.h>
+
+#include <random>
 
 namespace nexas {
 
@@ -205,6 +208,23 @@ Engine::Engine() {
         AssetRef ref = kind == 0 ? find(name, {}) : AssetRef{}; // 2 / 3 (Save, ScreenShot folders): no script asks
         auto data = ref.valid() ? read_file(ref.archive, ref.file) : std::nullopt;
         return data ? static_cast<uint32_t>(crc32(0, data->data(), static_cast<uInt>(data->size()))) : 0;
+    };
+    vm_->background_size = [this]() -> std::pair<int, int> {
+        int w = 0, h = 0;
+        if (visual_ && scene_.background_row >= 0 && scene_.background_row < visual_->count())
+            size_of(find(visual_->get_str(scene_.background_row, 8), {"Visual", "Bg", "System"}), w, h);
+        return {w, h};
+    };
+    // Parfait Remake: 19 rows of up to 16 names for each character of SystemVoice.dat (the first 19 are empty).
+    vm_->system_voice_file = [this](int kind, int character) {
+        std::vector<std::string> names;
+        auto table = load_table("SystemVoiceFileName.dat");
+        if (!table || kind < 0 || kind > 18) return std::string();
+        if (character == -1) character = profile_.number(189, -2);
+        for (int r = kind; r < table->count(); r += 19)
+            for (int c = 0; (character < 0 || r / 19 == character) && c < table->columns(); ++c)
+                if (!table->get_str(r, c).empty()) names.push_back(table->get_str(r, c));
+        return names.empty() ? std::string() : names[std::random_device{}() % names.size()];
     };
     vm_->program_file = [this](int index) { return files().program(index); };
     vm_->program_code = [this] { return &files().code(); };
@@ -722,7 +742,8 @@ std::unique_ptr<DatTable> Engine::load_table(const std::string& name) const {
     if (!data) return nullptr;
     if (profile_.generation == Generation::Aozora)
         return parse_aozora_table(low, data->data(), data->size());
-    return DatTable::parse(data->data(), data->size());
+    auto table = DatTable::parse(data->data(), data->size());
+    return profile_.is_parfait_remake() ? parfait_remake_table(low, std::move(table)) : std::move(table);
 }
 
 const ScriptProgram* Engine::load_program(const std::string& name) {
@@ -741,12 +762,16 @@ const SpmFile* Engine::load_spm(const std::string& name) {
     std::string key = lower_ascii(name);
     auto it = spms_.find(key);
     if (it != spms_.end()) return it->second.get();
-    std::unique_ptr<SpmFile> spm;
-    AssetRef ref = find(name, {"System", "Stand"});
-    if (ref.valid())
-        if (auto data = read_file(ref.archive, ref.file))
-            spm = SpmFile::parse(data->data(), data->size());
-    return (spms_[key] = std::move(spm)).get();
+    auto load = [this](const std::string& file) {
+        std::unique_ptr<SpmFile> spm;
+        AssetRef ref = find(file, {"System", "Stand"});
+        if (ref.valid())
+            if (auto data = read_file(ref.archive, ref.file))
+                spm = SpmFile::parse(data->data(), data->size());
+        return spm;
+    };
+    const bool whole = profile_.is_parfait_remake() && key == "interface.spm";
+    return (spms_[key] = whole ? parfait_remake_interface(load) : load(name)).get();
 }
 
 const SpmAnimation* Engine::spm_animation(const std::string& file, int id) {
@@ -772,12 +797,22 @@ const NmvFile* Engine::load_nmv(const std::string& name) const {
     return (nmvs_[key] = std::move(nmv)).get();
 }
 
+ImageLayer Engine::still(const ImageLayer& layer) {
+    ImageLayer out = layer;
+    if (!profile_.is_majikoi_family() || !layer.is_spm()) return out;
+    const SpmAnimation* anim = spm_animation(layer.file, layer.frame);
+    if (!anim || anim->steps.empty()) return out;
+    const int first = anim->steps[layer.step >= 0 && layer.step < static_cast<int>(anim->steps.size()) ? layer.step : 0].frame;
+    if (first >= 0) out.frame = first;
+    return out;
+}
+
 std::pair<int, int> Engine::layer_size(const ImageLayer& layer) {
     if (layer.is_nmv()) {
         if (const NmvFile* nmv = load_nmv(layer.file)) return {nmv->width, nmv->height};
         return {0, 0};
     }
-    auto ps = pieces(layer);
+    auto ps = pieces(still(layer));
     if (ps.empty()) return {0, 0};
     double l = 1e9, t = 1e9, r = -1e9, b = -1e9;
     for (const auto& p : ps) {

@@ -85,6 +85,7 @@ Json Engine::layer_to_json(const ImageLayer& l) {
     j["X"] = l.x;
     j["Y"] = l.y;
     j["Frame"] = l.frame;
+    if (l.step >= 0) j["Step"] = l.step;
     j["PutX"] = l.put_x;
     j["PutY"] = l.put_y;
     j["Flags"] = l.flags;
@@ -135,6 +136,7 @@ ImageLayer Engine::layer_from_json(const Json& j) {
     l.x = j["X"].as_int();
     l.y = j["Y"].as_int();
     l.frame = j["Frame"].as_int();
+    l.step = j["Step"].as_int(-1);
     l.put_x = j.has("PutX") ? j["PutX"].as_int() : l.x;
     l.put_y = j.has("PutY") ? j["PutY"].as_int() : l.y;
     l.flags = j["Flags"].as_int();

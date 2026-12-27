@@ -274,7 +274,7 @@ static bool parse_majikoi_s_chunk(const uint8_t* data, size_t size, size_t& pos,
         p += 4;
         if (fn_count > (size - p) / 68) return false;
         size_t end_p = p + static_cast<size_t>(fn_count) * 68;
-        if (end_p != size && (end_p + 4 > size || read_u32(data + end_p) > 64)) return false;
+        if (end_p != size && (end_p + 4 > size || read_u32(data + end_p) > 255)) return false; // the next function's number
         out_defs.clear();
         out_defs.reserve(fn_count);
         for (uint32_t i = 0; i < fn_count; ++i, p += 68) {

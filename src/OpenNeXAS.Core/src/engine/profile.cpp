@@ -1,4 +1,5 @@
 #include "profile.h"
+#include "parfait_remake.h"
 #include "baldr_dive1.h"
 #include "script.h"
 #include "formats.h"
@@ -887,6 +888,10 @@ GameProfile GameProfile::detect(const std::string& game_dir,
                         if (uses(64) && !uses(67) && !uses(68)) p.engine_builtins = 445;
                     }
                 }
+            } else if (is_parfait_remake_table(*table)) {
+                p.generation = Generation::MajikoiA;
+                p.engine_builtins = ParfaitRemakeBuiltins;
+                read_majikoi_a_system_dat(p, *parfait_remake_columns(*table), read);
             } else {
                 p.generation = Generation::Majikoi;
                 read_system_dat(p, *table);

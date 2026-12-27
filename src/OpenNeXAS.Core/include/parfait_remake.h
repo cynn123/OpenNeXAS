@@ -1,0 +1,33 @@
+#pragma once
+
+#include "formats.h"
+
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <string>
+
+namespace nexas {
+
+// Parfait Remake (GIGA 2021, id "PARFAITREMAKE"). Its engine is Majikoi A's some years on: the same script files and
+// opcodes (two more), the same interface classes, 476 builtins instead of 451 and 947 System.dat columns instead of 707.
+// Its scripts and tables are turned into Majikoi A's as they are read, so what plays Majikoi A plays it too.
+// GameProfile::is_parfait_remake says when. The addresses here and in script_vm_parfait_remake.cpp are those of the
+// game's program of 2021-02-17 (builtin dispatcher 0x5c495d, table 0x5cece0; script interpreter 0x749d5c, table 0x74ad68).
+
+bool is_parfait_remake_table(const DatTable& system);
+// System.dat with Majikoi A's 707 columns.
+std::unique_ptr<DatTable> parfait_remake_columns(const DatTable& system);
+// Any table of Config.pac (its name in lower case) as Majikoi A has it.
+std::unique_ptr<DatTable> parfait_remake_table(const std::string& name, std::unique_ptr<DatTable> table);
+
+// A builtin id as Majikoi A's, or kParfaitRemakeBase + id for one Majikoi A's VM does not have
+// (ScriptVm::call_builtin_parfait_remake).
+constexpr uint32_t kParfaitRemakeBase = 0x400;
+uint32_t parfait_remake_builtin(uint32_t id);
+
+// Majikoi A keeps all pictures of the interface in Interface.spm. Here each part has a file of its own with the same
+// animations under the same names, numbered from 0. This puts them back into one: file n's from n x 200 on.
+std::unique_ptr<SpmFile> parfait_remake_interface(const std::function<std::unique_ptr<SpmFile>(const std::string&)>& load);
+
+} // namespace nexas

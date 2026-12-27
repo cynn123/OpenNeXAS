@@ -323,6 +323,7 @@ struct ImageLayer {
     // Aozora .ani sprites run their animation (CScriptObject +0x3c ticks, wrapping at the
     // animation's length, 0x42a090): the frames since it was shown; -1 = its first frame.
     int ani_ticks = -1;
+    int step = -1; // Parfait Remake 0x13f: the one step of the animation that shows, -1 = it runs
     uint32_t fill_color = 0;
 
     bool is_spm() const;
@@ -629,6 +630,7 @@ public:
     int shake_flags = 0, shake_amp = 0, shake_period = 0;
     ScreenView screen;
     bool menus_enabled = true;       // 0x013 / 0x014: right-click menu, bars and shortcut keys
+    std::set<int> hidden_faces;      // Parfait Remake 0x13c / 0x13b: characters without a face in the window, -1 = all
     bool cursor_hidden = false;      // Majikoi 0x012/0x011, Aozora 0x010/0x00f (0x4252c0/0x4252b0), Parfait 0x009/0x008
     bool backlog_face_hidden = false; // Aozora 0x02e/0x02d: DAT_00a8641c (0x41c9e0: suppress face icon in backlog)
     // Aozora 0x04b (0x41c130): every sprite's +0x1dc and every emitter's +0x1c4 — their frame
@@ -652,6 +654,7 @@ public:
     bool parfait_staff_lock = false;  // Parfait sys_vars[21] (DAT_00e99504): blocks skip/instant-transition, click jumps to label 4
     bool parfait_ending_skip = false; // Parfait sys_vars[23] (DAT_00e9950c): click jumps to label 1
     std::string system_table;    // 0x000: another System.dat to load (the engine takes and clears it)
+    std::string event_name;      // Parfait Remake 0x053: the running event's title, for the save list
     std::string save_caption;    // 0x021: a slot's text without message window or choices (0x630cb8)
     int event_id = -1;           // Aozora 0x016 (DAT_00a86410) / Parfait 0x056 (DAT_00e99450): current Event.dat row
     int date_month = 0, date_day = 0, date_weekday = 0; // 0x01a: the story's date (0x6323cc …), weekday 0-6

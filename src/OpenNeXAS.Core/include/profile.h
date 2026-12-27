@@ -210,8 +210,11 @@ struct GameProfile {
     // BALDR SKY Dive1 / Dive2 as sold in 2009, not the Steam release (which comes with BaldrUtil.dll).
     bool baldr_2009 = false;
     bool is_baldr_dive1() const { return generation == Generation::Majikoi && engine_builtins == BaldrDive1Builtins; }
+    // Parfait Remake, read as Majikoi A (parfait_remake.h): 476.
+    static constexpr int ParfaitRemakeBuiltins = 476;
+    bool is_parfait_remake() const { return generation == Generation::MajikoiA && engine_builtins == ParfaitRemakeBuiltins; }
     // Majikoi A in a folder of its own, not a part of the bundle.
-    bool is_single_edition() const { return generation == Generation::MajikoiA && system_archive.empty(); }
+    bool is_single_edition() const { return generation == Generation::MajikoiA && system_archive.empty() && !is_parfait_remake(); }
 
     bool playable() const {
         if (is_baldr_dive1()) return !boot_script.empty();

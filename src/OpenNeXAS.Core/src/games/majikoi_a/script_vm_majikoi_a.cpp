@@ -3,6 +3,7 @@
 // own handler except 0x00f, 0x02e, 0x02f, 0x0e4 and 0x153 (the default, 0x49ce34). The S-aligned
 // builtins forward through kMajikoiAIdMap to ScriptVm::call_builtin_majikoi_s without duplicating
 // code; A-only ones are cased below. Ids neither mapped nor cased record in unhandled_.
+#include "parfait_remake.h"
 #include "script_vm.h"
 #include "vm/script_vm_shared.h"
 #include "opcodes.h"
@@ -209,6 +210,7 @@ bool ScriptVm::call_builtin_majikoi_a(const ScriptProgram& prog, uint32_t id, in
         if (clamped > 0) current_bgm_row_ = args_[args_.size() - clamped].value;
     }
 
+    if (id >= kParfaitRemakeBase) return call_builtin_parfait_remake(prog, id, argc, wait);
     for (const auto& entry : kMajikoiAIdMap) {
         if (entry.a_id == id)
             return call_builtin_majikoi_s(prog, entry.s_id, argc, wait);

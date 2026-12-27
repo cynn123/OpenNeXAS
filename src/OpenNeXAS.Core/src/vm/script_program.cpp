@@ -1,6 +1,7 @@
 #include "script_program.h"
 #include "baldr_dive1.h"
 #include "opcodes.h"
+#include "parfait_remake.h"
 #include "profile.h"
 #include "script.h"
 #include "text.h"
@@ -26,6 +27,9 @@ static uint32_t normalize_opcode(uint32_t opcode, Generation generation) {
         if (opcode == 58) return op::ShrUnsignedVar;
         if (opcode >= 59 && opcode <= 62) return op::NoOp;
         if (opcode >= 63 && opcode <= 68) return opcode - 2;
+        // Parfait Remake: 69 and 70 have no case, 71 and 72 check an argument against its least and greatest value and
+        // only report one outside them (0x749d5c).
+        if (opcode >= 69 && opcode <= 72) return op::NoOp;
     }
     return opcode;
 }
@@ -43,6 +47,7 @@ static uint32_t renumber_call(uint32_t operand, int engine_builtins) {
     uint32_t id = operand & 0xffffu;
     if (id & 0x8000u) return operand; // a script's own function
     if (engine_builtins == GameProfile::BaldrDive1Builtins) return (operand & 0xffff0000u) | baldr_dive1_builtin(id);
+    if (engine_builtins == GameProfile::ParfaitRemakeBuiltins) return (operand & 0xffff0000u) | parfait_remake_builtin(id);
     for (const auto& a : added)
         if (engine_builtins < a.builtins && id >= a.first) id += a.count;
     return (operand & 0xffff0000u) | id;
@@ -56,6 +61,12 @@ std::unique_ptr<ScriptProgram> ScriptProgram::load(const std::string& name, cons
     auto operand_of = [engine_builtins](uint32_t opcode, uint32_t operand) {
         return engine_builtins != 0 && opcode == op::Call ? renumber_call(operand, engine_builtins) : operand;
     };
+    // Parfait Remake's only names the two variables all scripts share, in another layout; the others' is empty.
+    if (engine_builtins == GameProfile::ParfaitRemakeBuiltins && size >= 16 && name == "__global.bin") {
+        auto program = std::make_unique<ScriptProgram>();
+        program->name = name;
+        return program;
+    }
     const bool has_str_container = (generation == Generation::MajikoiS || generation == Generation::MajikoiA);
     auto script = has_str_container ? Script::parse_majikoi_s(data, size)
                                     : Script::parse(data, size);

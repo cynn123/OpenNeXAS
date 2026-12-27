@@ -256,23 +256,27 @@ Json check_support(const std::string& game_dir, const std::atomic<bool>* cancel,
                 continue;
             }
             ++scripts;
-            for (size_t i = 0; i < program->ops.size(); ++i) {
-                uint32_t o = program->ops[i];
-                bool known_op = o <= op::JumpFwd38 ||
-                                ((profile.generation == Generation::MajikoiS || profile.generation == Generation::MajikoiA) &&
-                                 (o == op::IntToStr || o == op::ReturnValue || o == op::JumpAbs ||
-                                  o == op::JumpAbsIfZero || o == op::JumpAbsIfNonZero || o == op::StrToInt)) ||
-                                (profile.generation == Generation::MajikoiA &&
-                                 (o == op::ShrUnsigned || o == op::ShrUnsignedVar || o == op::NoOp));
-                if (!known_op) ops[o].add(name);
-                else if (o == op::Call) {
-                    ++calls;
-                    uint32_t bid = program->operands[i] & 0xffffu;
-                    bool is_user_fn = (profile.generation == Generation::MajikoiS || profile.generation == Generation::MajikoiA) &&
-                                      (bid & 0x8000u) != 0;
-                    if (!is_user_fn && !known_builtins.count(bid)) builtins[bid].add(name);
+            auto count_codes = [&](const ScriptProgram& p) {
+                for (size_t i = 0; i < p.ops.size(); ++i) {
+                    uint32_t o = p.ops[i];
+                    bool known_op = o <= op::JumpFwd38 ||
+                                    ((profile.generation == Generation::MajikoiS || profile.generation == Generation::MajikoiA) &&
+                                     (o == op::IntToStr || o == op::ReturnValue || o == op::JumpAbs ||
+                                      o == op::JumpAbsIfZero || o == op::JumpAbsIfNonZero || o == op::StrToInt)) ||
+                                    (profile.generation == Generation::MajikoiA &&
+                                     (o == op::ShrUnsigned || o == op::ShrUnsignedVar || o == op::NoOp));
+                    if (!known_op) ops[o].add(name);
+                    else if (o == op::Call) {
+                        ++calls;
+                        uint32_t bid = p.operands[i] & 0xffffu;
+                        bool is_user_fn = (profile.generation == Generation::MajikoiS || profile.generation == Generation::MajikoiA) &&
+                                          (bid & 0x8000u) != 0;
+                        if (!is_user_fn && !known_builtins.count(bid)) builtins[bid].add(name);
+                    }
                 }
-            }
+            };
+            count_codes(*program);
+            for (const auto& [_, sub] : program->user_functions) count_codes(*sub);
             for (const auto& s : program->strings)
                 for (size_t k = 0; k + 1 < s.size(); ++k) {
                     if (s[k] != '@') continue;

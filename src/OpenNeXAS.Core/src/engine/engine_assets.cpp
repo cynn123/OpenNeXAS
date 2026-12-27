@@ -385,7 +385,12 @@ Json Engine::background_json(int row, const ImageEffect& in_effect) {
     return j;
 }
 
-AssetRef Engine::face() { return face_of(scene_.face_row, scene_.face_file); }
+AssetRef Engine::face() {
+    const auto& hidden = scene_.hidden_faces;
+    if (!hidden.empty() && (hidden.count(-1) || (stand_ && scene_.face_row >= 0 && hidden.count(stand_->get_int(scene_.face_row, 0)))))
+        return {};
+    return face_of(scene_.face_row, scene_.face_file);
+}
 
 void Engine::apply_stand_suffix(const std::string& suffix, int fade_ms) {
     if (suffix.empty() || !vm_ || !vm_->stand_by_suffix) return;
@@ -533,8 +538,10 @@ Json Engine::history() const {
 
 int Engine::hit_button(double x, double y) {
     for (auto it = scene_.buttons.rbegin(); it != scene_.buttons.rend(); ++it) {
-        auto layer = scene_.images.find(*it);
-        if (layer == scene_.images.end()) continue;
+        auto found = scene_.images.find(*it);
+        if (found == scene_.images.end()) continue;
+        const std::pair<int, ImageLayer> shown(*it, still(found->second));
+        const auto* layer = &shown;
         if (auto meta = scene_.button_meta.find(*it); meta != scene_.button_meta.end() && meta->second.pixel_hit &&
             !layer->second.is_spm()) { // an .spm has its own hit box
             for (const auto& p : pieces(layer->second))

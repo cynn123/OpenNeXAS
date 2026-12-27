@@ -426,6 +426,7 @@ void SceneState::reset() {
     screen = ScreenView{};
     menus_enabled = true;
     cursor_hidden = false;
+    hidden_faces.clear();
     backlog_face_hidden = false;
     sprites_paused = false;
     save_char = -1; // 0x438430: [0x6323d8] = -1
@@ -461,6 +462,7 @@ void SceneState::reset() {
     movie_volume = 100;
     movie_start_ms = 0;
     save_caption.clear();
+    event_name.clear();
     event_id = -1;
     date_month = date_day = date_weekday = 0;
     day_window_visible = false;

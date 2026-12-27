@@ -287,6 +287,7 @@ void Engine::set_unlock_all(bool on) {
         for (int f = 768; f <= 897; ++f) vm_->unlock_flags[f] = 1;
         break;
     case Generation::MajikoiA:
+        if (profile_.is_parfait_remake()) break; // its flags are not read yet
         // DATA System.bin / Script1..5.pac: 0 (OP/common), 7 (boot counter), 8/10/12/14/16 (A-1..A-5 route/clear bitmasks),
         // 768..999 (exit-skit & tutorial gallery flags in System.bin #32/#1). Leave ButtonEx (2, 4), 6, and tutorial cursors (9,11,13,15,17) untouched.
         vm_->unlock_flags[0] = 1;

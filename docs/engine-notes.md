@@ -1904,6 +1904,25 @@ One folder holds all five games (`MAJIKOI_A1` … `MAJIKOI_A5`, 23 `.pac` archiv
   - `CPack::Mount` (`0x59bc80`, `0x59b9b0`, `0x59bba0`) aliases `"Config.pac"` (`0x59be47`) to `"<exe_stem>.pac"` (`"まじこいＡ－<n>.pac"`), ignores missing `.pac` files (`0x59be85` returns `0`), and inserts lowercased entry names **first-wins** (`0x59c5b6` / `0x41afd0`).
   - Bootstrap `0x48b450` mounts `"Config.pac"` first to read `System.dat` (`0x48db90`) and `PackList.dat` (`0x493720`), resets, mounts `PackList.dat` rows up to the first `type != 0` row, and reloads `.dat` tables; runtime `0x4719c0` mounts all 14 rows in row order (`type 0` optional, `type 1` disc-prompted via `col 8`/`6`/`9`, `type 2..3` skipped on `[0x676537]`, `type 3` loose-folder fallback `0x59c650`).
 
+### Parfait Remake (`parfait_remake.h`)
+
+Read from the game's program (built 2021-02-17, base `0x400000`) and data.
+
+- **Opcodes**: `0x749d5c`, 73 cases, table `0x74ad68`. 0-68 are Majikoi A's; 71 / 72 compare an argument with its least
+  and greatest value and only report one outside them.
+- **Builtins**: dispatcher `0x5c495d`, 476 cases, table `0x5cece0`. The order is Majikoi A's with functions added and
+  removed, so the ids move in steps. Those Majikoi A has too get its ids as a script is loaded; the others keep theirs
+  + `0x400` (`call_builtin_parfait_remake`). Most of those are functions of the first Majikoi or Majikoi S.
+- **`__global.bin`** has a layout of its own: two variables' names, no code. A function's number can go past 64 (130 in
+  `Title.bin`).
+- **System.dat**: 947 columns. Majikoi A's 707 are picked out of them; each of the 22 fonts has 8 numbers instead of 4.
+  `Char.dat`, `Stand.dat`, `CGMode.dat`, `ReplayMode.dat` and `MusicMode.dat` have one or two columns more.
+- **Interface**: no `Interface.spm` but a file for each part, its animations numbered from 0 and named as in Majikoi A's.
+  They are joined, file n from animation 200 n on. An animation's number is not its first frame's in `Title_Parts01.spm`,
+  so the click test looks the frame up (`Engine::still`).
+- **System voice** (`0x59e530`): `SystemVoiceFileName.dat` has 19 rows for each character of `SystemVoice.dat` and up to 16
+  files a row, one of them picked at random. `System.dat` column 189 is who speaks, -2 = anyone.
+
 ### Editions sold one part at a time (2013-2016) and SPARK! (`GameProfile::engine_builtins`)
 
 Read from each edition's `main.bin` (the engine; base `0x400000`) and data. SPARK!'s `.exe` is A-5's engine, address for address.

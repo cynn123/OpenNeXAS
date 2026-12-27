@@ -46,6 +46,10 @@ std::unique_ptr<DatTable> DatTable::parse(const uint8_t* data, size_t size) {
     return table;
 }
 
+void DatTable::set_int(int row, int col, int32_t value) {
+    if (auto* cell = std::get_if<int32_t>(&rows_.at(static_cast<size_t>(row)).at(static_cast<size_t>(col)))) *cell = value;
+}
+
 std::unique_ptr<DatTable> DatTable::with_columns(const std::vector<int>& from) const {
     auto table = std::unique_ptr<DatTable>(new DatTable());
     table->columns_ = static_cast<int>(from.size());
