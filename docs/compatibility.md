@@ -149,7 +149,7 @@ Checked with both games as sold in 2009 (`BaldrSky.exe` of 2009-03-12 and 2009-1
 Steam release is the next section; nothing here changes it. Checked headless: pictures and sound need a player's eye and ear.
 
 - **There is no battle engine**: a battle is passed over and the story goes on.
-- Dive1: all 143 scenes run (54,355 lines, 14 choices); Dive2: all 198 (84,024 lines, 22 choices). Neither has an unknown
+- Dive1: all 143 scenes run (54,355 lines, 14 choices); Dive2: all 198 (84,017 lines, 22 choices). Neither has an unknown
   opcode or text code. `nexas_tools support` still lists 200 / 248 builtins without a case, most of them the battles'.
 - Played from the boot script on the player core with skip on, in both: the first route to its end, the clear data saved from the
   menu the script opens, loaded, and on into the second route.
