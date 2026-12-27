@@ -7,15 +7,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>OpenNeXAS.Player.Android</RootNamespace>
-    <ApplicationId>com.opennexas.player</ApplicationId>
-    <ApplicationTitle>OpenNeXAS</ApplicationTitle>
+    <ApplicationId>com.aozora.opennexas</ApplicationId>
+    <ApplicationTitle>青空下的约定</ApplicationTitle>
     <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
     <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <!-- CoreCLR on .NET 11 Android (includes dotnet/android#12863 fix for 6s libandroid.so startup timeout) -->
     <UseMonoRuntime>false</UseMonoRuntime>
-    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <!-- Single arm64-v8a ABI keeps the standalone APK compact and strictly under Android's 2 GiB safe threshold -->
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>
@@ -30,12 +31,10 @@
     <ProjectReference Include="..\OpenNeXAS.Player\OpenNeXAS.Player.csproj" />
   </ItemGroup>
 
-  <!-- nexas_core built with the NDK (build.ps1 -Android, or cmake with android.toolchain.cmake) -->
+  <!-- nexas_core built with the NDK (arm64-v8a) -->
   <ItemGroup>
     <AndroidNativeLibrary Include="..\..\build\android-arm64-v8a\libnexas_core.so" Abi="arm64-v8a"
                           Condition="Exists('..\..\build\android-arm64-v8a\libnexas_core.so')" />
-    <AndroidNativeLibrary Include="..\..\build\android-x86_64\libnexas_core.so" Abi="x86_64"
-                          Condition="Exists('..\..\build\android-x86_64\libnexas_core.so')" />
   </ItemGroup>
 
 </Project>

@@ -220,6 +220,34 @@ public static class GameLibrary
         }
     }
 
+    public static LibraryGame? SetSingleGame(string folder, string displayName)
+    {
+        string full = Path.GetFullPath(folder.TrimEnd('/', '\\'));
+        lock (s_lock)
+        {
+            var existing = ReadRaw().FirstOrDefault(g => s_cmp.Equals(g.Folder, full));
+            var list = new List<LibraryGame>();
+            if (existing != null) list.Add(existing);
+            var touched = UpsertFolder(list, full);
+            LibraryGame game;
+            if (touched.Count > 0)
+            {
+                game = touched[0];
+            }
+            else
+            {
+                game = existing ?? new LibraryGame { Folder = full };
+                game.Exe = FindGameExe(full);
+                game.Generation = DetectGeneration(full);
+                if (!list.Contains(game)) list.Add(game);
+            }
+            if (!string.IsNullOrWhiteSpace(displayName))
+                game.Name = displayName;
+            WriteRaw([game]);
+            return game;
+        }
+    }
+
     private static List<LibraryGame> ReadRaw()
     {
         try

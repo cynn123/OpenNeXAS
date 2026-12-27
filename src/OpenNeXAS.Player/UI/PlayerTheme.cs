@@ -209,10 +209,15 @@ public static class PlayerTheme
         return target;
     }
 
-    /// <summary>OpenNeXAS wordmark: "OpenNe" in ink + "XAS" in sky-cyan accent.</summary>
+    /// <summary>Wordmark: standalone game title in SingleGameMode, otherwise OpenNeXAS.</summary>
     public static TextBlock Wordmark(double size)
     {
         var mark = new TextBlock { FontWeight = FontWeight.Bold, FontSize = size, LetterSpacing = 0.5 };
+        if (PlayerUiSettings.SingleGameMode)
+        {
+            mark.Inlines!.Add(new Run(UiStrings.AppTitle).Use(TextElement.ForegroundProperty, Keys.WordmarkInk));
+            return mark;
+        }
         mark.Inlines!.Add(new Run("OpenNe").Use(TextElement.ForegroundProperty, Keys.WordmarkInk));
         mark.Inlines!.Add(new Run("XAS").Use(TextElement.ForegroundProperty, Keys.WordmarkAccent));
         return mark;

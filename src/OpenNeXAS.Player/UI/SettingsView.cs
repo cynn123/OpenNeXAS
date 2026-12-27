@@ -310,6 +310,15 @@ public sealed class SettingsView : UserControl
         var github = Toggle(_settings.CheckGitHub, v => { _settings.CheckGitHub = v; _settings.Save(); });
         var debug = Toggle(_settings.DebugLogs, v => { _settings.DebugLogs = v; _settings.Save(); });
 
+        if (PlayerUiSettings.SingleGameMode)
+        {
+            return
+            [
+                Group(UiStrings.GroupData, Row(UiStrings.SaveRoot, PlayerUiSettings.AppDataDir, open)),
+                Group(UiStrings.GroupDebug, Row(UiStrings.DebugLogs, UiStrings.DebugLogsHelp, debug)),
+            ];
+        }
+
         return
         [
             Group(UiStrings.GroupData, Row(UiStrings.SaveRoot, PlayerUiSettings.AppDataDir, open)),

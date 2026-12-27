@@ -1,13 +1,11 @@
-// The device's shared storage (as in OpenShiina): the games are read there as plain files, and the
-// player's data (library, settings, saves) is kept there too, where any file manager and a computer
-// over USB see it. Both need all files access from Android 11, the storage permissions before.
+// App-private external storage for standalone Kono Aozora ni Yakusoku o APK:
+// game data and saves live in /sdcard/Android/data/com.aozora.opennexas/files/, requiring no runtime
+// storage permissions on Android 7..16 while remaining accessible over USB for save backups.
 
 using Android.Content;
-using Android.Content.PM;
 using Android.Provider;
 using OpenNeXAS.Player.UI;
 using AndroidEnvironment = Android.OS.Environment;
-using AndroidPermission = Android.Manifest.Permission;
 
 namespace OpenNeXAS.Player.Android;
 
@@ -15,33 +13,22 @@ public static class AndroidStorage
 {
     private static string Shared => AndroidEnvironment.ExternalStorageDirectory?.AbsolutePath ?? "/storage/emulated/0";
 
-    /// <summary>Game folders are looked up here: /sdcard/OpenNeXAS/&lt;game&gt;/*.pac.</summary>
-    public static string GamesRoot => Path.Combine(Shared, "OpenNeXAS");
+    public static string AppRoot(Context context) =>
+        context.GetExternalFilesDir(null)?.AbsolutePath
+        ?? context.FilesDir?.AbsolutePath
+        ?? Path.Combine(Shared, "Android/data/com.aozora.opennexas/files");
 
-    // A folder of its own among the games: a game's saves are in a folder with the game folder's name.
-    private static string SharedData => Path.Combine(GamesRoot, "Saves");
+    public static string GameDir(Context context) => Path.Combine(AppRoot(context), "game");
 
-    public static bool HasSharedAccess(Context context) =>
-        OperatingSystem.IsAndroidVersionAtLeast(30)
-            ? AndroidEnvironment.IsExternalStorageManager
-            : context.CheckSelfPermission(AndroidPermission.ReadExternalStorage) == Permission.Granted
-              && context.CheckSelfPermission(AndroidPermission.WriteExternalStorage) == Permission.Granted;
+    public static string SavesDir(Context context) => Path.Combine(AppRoot(context), "Saves");
 
-    /// <summary>
-    /// Puts the player's data in the shared storage once the app may write there; until then it is
-    /// in the app's private folder, and is copied over. True when the folder changed.
-    /// </summary>
-    public static bool UseSharedData(Context context)
+    public static void Initialize(Context context)
     {
-        if (PlayerData.Root != null || !HasSharedAccess(context)) return false;
-        string own = PlayerUiSettings.AppDataDir;
-        string used = PlayerData.UseShared(own, SharedData);
-        if (used == own) return false;
-        PlayerData.Root = used;
-        return true;
+        string saves = SavesDir(context);
+        Directory.CreateDirectory(saves);
+        PlayerData.Root = saves;
     }
 
-    /// <summary>Shows a folder of the shared storage in Android's Files; false when it cannot.</summary>
     public static bool OpenFolder(string path)
     {
         string full = Path.GetFullPath(path);

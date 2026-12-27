@@ -50,7 +50,8 @@ public partial class MainView : UserControl
     private IDisposable? _audioOutput;
     private NativeGame? _game;
     private string _gamePath = "";
-    private string _defaultTitle = "OpenNeXAS";
+    private string _defaultTitle = "青空下的约定";
+    private Action? _initRetryAction;
     private DateTime _sessionStart;
     private TimeSpan? _lastFrame;
     private bool _gamePace = true;
@@ -83,6 +84,7 @@ public partial class MainView : UserControl
         // Views pad their own controls by SafeAreaPadding so backgrounds reach behind cutouts (OpenShiina pattern).
         TopLevel.SetAutoSafeAreaPadding(this, false);
         BuildLibrary();
+        BtnInitRetry.Click += (_, _) => _initRetryAction?.Invoke();
         if (PlayerTheme.IsTouch)
             GameLayer.Children.Add(BuildTouchBar());
         ApplyUiSettings();
@@ -127,12 +129,56 @@ public partial class MainView : UserControl
             else
                 Environment.Exit(0);
         };
-        _library.LanguageChanged += () => BuildLibrary(SettingsPage.Appearance);
+        _library.LanguageChanged += () =>
+        {
+            BuildLibrary(SettingsPage.Appearance);
+            RebuildTouchBar();
+        };
         LibraryHost.Children.Clear();
         LibraryHost.Children.Add(_library);
         _library.Refresh(_gamePath.Length > 0 ? _gamePath : null);
         if (openSettings is { } page)
             _library.OpenSettings(page);
+    }
+
+    private void RebuildTouchBar()
+    {
+        if (!PlayerTheme.IsTouch) return;
+        if (_touchBar != null)
+            GameLayer.Children.Remove(_touchBar);
+        _touchBar = null;
+        GameLayer.Children.Add(BuildTouchBar());
+        ApplySafeArea(_safeArea);
+    }
+
+    public void ShowInitProgress(string status, double progress01, string detail)
+    {
+        TxtInitTitle.Text = UiStrings.InitTitle;
+        TxtInitStatus.Text = status;
+        InitProgressBar.IsVisible = true;
+        InitProgressBar.Value = Math.Clamp(progress01 * 100.0, 0.0, 100.0);
+        TxtInitDetail.Text = detail;
+        BtnInitRetry.IsVisible = false;
+        _initRetryAction = null;
+        InitOverlay.IsVisible = true;
+    }
+
+    public void ShowInitError(string error, Action onRetry)
+    {
+        TxtInitTitle.Text = UiStrings.InitTitle;
+        TxtInitStatus.Text = string.Format(UiStrings.InitFailed, error);
+        InitProgressBar.IsVisible = false;
+        TxtInitDetail.Text = "";
+        _initRetryAction = onRetry;
+        BtnInitRetry.Content = UiStrings.InitRetry;
+        BtnInitRetry.IsVisible = true;
+        InitOverlay.IsVisible = true;
+    }
+
+    public void HideInitProgress()
+    {
+        InitOverlay.IsVisible = false;
+        _initRetryAction = null;
     }
 
     public void RefreshLibrary(string? selectFolder = null) => _library.Refresh(selectFolder);
@@ -850,7 +896,7 @@ public partial class MainView : UserControl
             GameLayer.IsVisible = true;
             ApplyUiSettings();
 
-            _defaultTitle = $"OpenNeXAS — {title}";
+            _defaultTitle = PlayerUiSettings.SingleGameMode ? UiStrings.AppTitle : $"OpenNeXAS — {title}";
             TitleChanged?.Invoke(_defaultTitle);
             GameActiveChanged?.Invoke(true);
             KeepAwake(true);
@@ -894,7 +940,7 @@ public partial class MainView : UserControl
         LibraryHost.IsVisible = true;
 
         GameActiveChanged?.Invoke(false);
-        TitleChanged?.Invoke("OpenNeXAS");
+        TitleChanged?.Invoke(PlayerUiSettings.SingleGameMode ? UiStrings.AppTitle : "OpenNeXAS");
 
         _library.Refresh(lastFolder);
         _library.Focus();
@@ -963,6 +1009,7 @@ public partial class MainView : UserControl
 
     private async Task AddGameFolderAsync()
     {
+        if (PlayerUiSettings.SingleGameMode) return;
         var topLevel = TopLevel.GetTopLevel(this);
         if (topLevel == null) return;
         var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions

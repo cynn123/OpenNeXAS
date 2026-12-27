@@ -28,7 +28,26 @@
             </Border>
         </Grid>
 
-        <!-- Home library & settings screen -->
+        <!-- Home & settings screen -->
         <Panel x:Name="LibraryHost"/>
+
+        <!-- First-launch bundled game data initialization overlay -->
+        <Grid x:Name="InitOverlay" IsVisible="False" Background="#E60B1220">
+            <Border HorizontalAlignment="Center" VerticalAlignment="Center"
+                    MaxWidth="460" MinWidth="320" Margin="24" Padding="24"
+                    CornerRadius="16" Background="#131E33" BorderBrush="#243656" BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock x:Name="TxtInitTitle" FontSize="22" FontWeight="Bold" Foreground="#EDF4FF"
+                               HorizontalAlignment="Center" Text="青空下的约定"/>
+                    <TextBlock x:Name="TxtInitStatus" FontSize="14" Foreground="#8FA7C7"
+                               TextWrapping="Wrap" HorizontalAlignment="Center" Text=""/>
+                    <ProgressBar x:Name="InitProgressBar" Minimum="0" Maximum="100" Value="0" Height="8"/>
+                    <TextBlock x:Name="TxtInitDetail" FontSize="12.5" Foreground="#38BDF8"
+                               TextWrapping="Wrap" HorizontalAlignment="Center" Text=""/>
+                    <Button x:Name="BtnInitRetry" IsVisible="False" HorizontalAlignment="Center"
+                            Padding="20,8" Content="重试"/>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

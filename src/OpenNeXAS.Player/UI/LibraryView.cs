@@ -130,7 +130,7 @@ public sealed class LibraryView : UserControl
             _window = null;
         };
 
-        _railLibrary = RailButton(Icons.Library, UiStrings.Library, PlayerTheme.Keys.Ink);
+        _railLibrary = RailButton(Icons.Library, PlayerUiSettings.SingleGameMode ? UiStrings.Home : UiStrings.Library, PlayerTheme.Keys.Ink);
         _railLibrary.Click += (_, _) => ShowHome();
         var add = RailButton(Icons.Add, UiStrings.AddGame, PlayerTheme.Keys.Highlight);
         add.Click += (_, _) => AddRequested?.Invoke();
@@ -139,15 +139,20 @@ public sealed class LibraryView : UserControl
 
         var logo = PlayerTheme.LogoBadge(36);
         logo.Margin = new Thickness(0, 0, 0, 14);
+        var railStack = new StackPanel
+        {
+            Spacing = 6,
+            Margin = new Thickness(0, 12),
+        };
+        railStack.Children.Add(logo);
+        railStack.Children.Add(RailItem(_railLibrary));
+        if (!PlayerUiSettings.SingleGameMode)
+            railStack.Children.Add(RailItem(add));
+        railStack.Children.Add(RailItem(_railSettings));
         _rail = new Border
         {
             BorderThickness = new Thickness(0, 0, 1, 0),
-            Child = new StackPanel
-            {
-                Spacing = 6,
-                Margin = new Thickness(0, 12),
-                Children = { logo, RailItem(_railLibrary), RailItem(add), RailItem(_railSettings) },
-            },
+            Child = railStack,
         }.Use(Border.BackgroundProperty, PlayerTheme.Keys.Surface)
          .Use(Border.BorderBrushProperty, PlayerTheme.Keys.Border);
 
@@ -172,13 +177,36 @@ public sealed class LibraryView : UserControl
         };
         var detail = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), Children = { _detail, At(messages, 0, 1) } };
 
-        _home = new Grid
+        if (PlayerUiSettings.SingleGameMode)
         {
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), _detailColumn },
-            RowDefinitions = new RowDefinitions("Auto,*"),
-            Children = { _wordmark, At(tiles, 0, 1), At(detail, 1, 1) },
-        };
-        Grid.SetColumnSpan(_wordmark, 2);
+            var singleWrap = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = new Grid
+                {
+                    MaxWidth = 640,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(8),
+                    Children = { detail },
+                },
+            };
+            _home = new Grid
+            {
+                RowDefinitions = new RowDefinitions("Auto,*"),
+                Children = { _wordmark, At(singleWrap, 0, 1) },
+            };
+        }
+        else
+        {
+            _home = new Grid
+            {
+                ColumnDefinitions = { new ColumnDefinition(GridLength.Star), _detailColumn },
+                RowDefinitions = new RowDefinitions("Auto,*"),
+                Children = { _wordmark, At(tiles, 0, 1), At(detail, 1, 1) },
+            };
+            Grid.SetColumnSpan(_wordmark, 2);
+        }
 
         _page.Content = _home;
         var layout = new Grid
@@ -195,6 +223,7 @@ public sealed class LibraryView : UserControl
 
     private void FindKey(object? sender, KeyEventArgs e)
     {
+        if (PlayerUiSettings.SingleGameMode) return;
         if (e.Key != Key.F || e.KeyModifiers is not (KeyModifiers.Control or KeyModifiers.Meta) || _page.Content != _home || !IsEffectivelyVisible)
             return;
         _search.Focus();
@@ -377,7 +406,8 @@ public sealed class LibraryView : UserControl
         }.Use(TextBlock.ForegroundProperty, PlayerTheme.Keys.Ink));
 
         var badges = new WrapPanel { Orientation = Orientation.Horizontal };
-        if (!string.IsNullOrEmpty(game.Generation))
+        string badgeText = PlayerUiSettings.SingleGameMode ? UiStrings.StandaloneBadge : game.Generation;
+        if (!string.IsNullOrEmpty(badgeText))
         {
             badges.Children.Add(new Border
             {
@@ -385,7 +415,7 @@ public sealed class LibraryView : UserControl
                 Padding = new Thickness(8, 2),
                 Margin = new Thickness(0, 0, 6, 4),
                 BorderThickness = new Thickness(1),
-                Child = new TextBlock { Text = game.Generation, FontSize = 11.5, FontWeight = FontWeight.Medium }
+                Child = new TextBlock { Text = badgeText, FontSize = 11.5, FontWeight = FontWeight.Medium }
                     .Use(TextBlock.ForegroundProperty, PlayerTheme.Keys.HighlightText),
             }.Use(Border.BackgroundProperty, PlayerTheme.Keys.SurfaceHigh)
              .Use(Border.BorderBrushProperty, PlayerTheme.Keys.Border));
@@ -524,26 +554,30 @@ public sealed class LibraryView : UserControl
 
     private Control Welcome()
     {
-        var add = new Button { Content = UiStrings.AddGame, HorizontalAlignment = HorizontalAlignment.Left };
-        add.Classes.Add("accent");
-        add.Click += (_, _) => AddRequested?.Invoke();
+        var stack = new StackPanel
+        {
+            Spacing = 12,
+            Children =
+            {
+                PlayerTheme.Wordmark(24),
+                new TextBlock { Text = UiStrings.WelcomeText, TextWrapping = TextWrapping.Wrap }
+                    .Use(TextBlock.ForegroundProperty, PlayerTheme.Keys.InkMuted),
+            },
+        };
+        if (!PlayerUiSettings.SingleGameMode)
+        {
+            var add = new Button { Content = UiStrings.AddGame, HorizontalAlignment = HorizontalAlignment.Left };
+            add.Classes.Add("accent");
+            add.Click += (_, _) => AddRequested?.Invoke();
+            stack.Children.Add(add);
+        }
         return new Border
         {
             CornerRadius = new CornerRadius(16),
             Padding = new Thickness(20),
             BorderThickness = new Thickness(1),
             VerticalAlignment = VerticalAlignment.Top,
-            Child = new StackPanel
-            {
-                Spacing = 12,
-                Children =
-                {
-                    PlayerTheme.Wordmark(24),
-                    new TextBlock { Text = UiStrings.WelcomeText, TextWrapping = TextWrapping.Wrap }
-                        .Use(TextBlock.ForegroundProperty, PlayerTheme.Keys.InkMuted),
-                    add,
-                },
-            },
+            Child = stack,
         }.Use(Border.BackgroundProperty, PlayerTheme.Keys.Surface)
          .Use(Border.BorderBrushProperty, PlayerTheme.Keys.Border);
     }
@@ -575,10 +609,13 @@ public sealed class LibraryView : UserControl
             folder.Click += async (_, _) => await OpenFolderAsync(game.Folder);
             menu.Items.Add(folder);
         }
-        menu.Items.Add(new Separator());
-        var remove = new MenuItem { Header = UiStrings.RemoveMenu }.Use(MenuItem.ForegroundProperty, PlayerTheme.Keys.Danger);
-        remove.Click += (_, _) => ShowRemove(game);
-        menu.Items.Add(remove);
+        if (!PlayerUiSettings.SingleGameMode)
+        {
+            menu.Items.Add(new Separator());
+            var remove = new MenuItem { Header = UiStrings.RemoveMenu }.Use(MenuItem.ForegroundProperty, PlayerTheme.Keys.Danger);
+            remove.Click += (_, _) => ShowRemove(game);
+            menu.Items.Add(remove);
+        }
         return menu;
     }
 
@@ -902,7 +939,7 @@ public sealed class LibraryView : UserControl
     /// <summary>Once a run: the files an update left removed, a newer release told.</summary>
     private void LookOnline()
     {
-        if (s_lookedOnline || !PlayerUiSettings.Load().CheckGitHub)
+        if (PlayerUiSettings.SingleGameMode || s_lookedOnline || !PlayerUiSettings.Load().CheckGitHub)
             return;
         s_lookedOnline = true;
         AppUpdater.CleanUp();

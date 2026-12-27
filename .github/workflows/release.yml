@@ -7,198 +7,68 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 0.2.0)'
+        description: 'Release version (e.g. 1.0.0)'
         required: true
 
 permissions:
   contents: write
 
 jobs:
-  version:
-    runs-on: ubuntu-latest
-    outputs:
-      ver: ${{ steps.v.outputs.ver }}
-      tag: ${{ steps.v.outputs.tag }}
-    steps:
-      # A tag's release text is .github/release-notes/<tag>.md, a short summary written for it
-      # (what is new, what is fixed). Checked here so a missing one stops the run before building.
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: .github/release-notes
-      - name: Release notes
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          notes=".github/release-notes/${GITHUB_REF_NAME}.md"
-          if [ ! -s "$notes" ]; then echo "::error::$notes is missing: write the release's summary first"; exit 1; fi
-      - id: v
-        shell: bash
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VER="${{ github.event.inputs.version }}"
-            TAG="v${VER#v}"
-          else
-            TAG="${GITHUB_REF_NAME}"
-            VER="${TAG#v}"
-          fi
-          echo "ver=${VER#v}" >> "$GITHUB_OUTPUT"
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-
-  windows-x64:
-    needs: version
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '11.0.x'
-      - name: Install zlib via vcpkg
-        shell: pwsh
-        run: |
-          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install zlib:x64-windows-static
-      - name: Build and package Windows x64
-        shell: pwsh
-        run: |
-          .\build.ps1 -Configuration Release -Version "${{ needs.version.outputs.ver }}"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-x64
-          path: build/release/OpenNeXAS-*-windows-x64.zip
-
-  linux-x64:
-    needs: version
+  android-standalone:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.x'
-      - name: Install native build dependencies
-        run: sudo apt-get update && sudo apt-get install -y cmake g++ zlib1g-dev
-      - name: Build and package Linux x64
-        run: |
-          VER="${{ needs.version.outputs.ver }}"
-          mkdir -p build/linux-x64 build/release build/release-linux/OpenNeXAS
-          dotnet publish src/OpenNeXAS.Player.Desktop -c Release -r linux-x64 --self-contained \
-            -o build/linux-x64 -p:Version="$VER"
-          cmake -S src/OpenNeXAS.Core -B build/linux-cpp -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/linux-cpp --target nexas_core -j
-          cp build/linux-cpp/libnexas_core.so build/linux-x64/libnexas_core.so
-          cp -r build/linux-x64/* build/release-linux/OpenNeXAS/
-          cp LICENSE THIRD-PARTY-NOTICES.md build/release-linux/OpenNeXAS/
-          tar -czf "build/release/OpenNeXAS-${VER}-linux-x64.tar.gz" -C build/release-linux OpenNeXAS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          name: linux-x64
-          path: build/release/OpenNeXAS-*-linux-x64.tar.gz
-
-  android:
-    needs: version
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '11.0.x'
+          node-version: '22'
       - name: Install Android workload and Ninja
         run: |
           sudo apt-get update && sudo apt-get install -y ninja-build
           dotnet workload install android
-      - name: Build native libnexas_core.so for arm64-v8a and x86_64
+      - name: Build native libnexas_core.so for arm64-v8a
         run: |
           NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
-          for ABI in arm64-v8a x86_64; do
-            cmake -S src/OpenNeXAS.Core -B "build/android-${ABI}" -G Ninja \
-              -DCMAKE_TOOLCHAIN_FILE="${NDK}/build/cmake/android.toolchain.cmake" \
-              -DANDROID_ABI="${ABI}" -DANDROID_PLATFORM=android-24 -DCMAKE_BUILD_TYPE=Release
-            cmake --build "build/android-${ABI}"
-          done
-      - name: Build signed APK
-        # Signed with the keystore in the repository's secrets when there is one
-        # (ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, as OpenShiina);
-        # without them with a debug key made for the run, which a later APK cannot update.
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          cmake -S src/OpenNeXAS.Core -B build/android-arm64-v8a -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="${NDK}/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/android-arm64-v8a
+      - name: Build arm64-v8a Shell APK
         run: |
-          VER="${{ needs.version.outputs.ver }}"
+          VER="${{ github.event.inputs.version || '1.0.0' }}"
           HOUR=$(( $(date -u +%s) / 3600 ))
           mkdir -p build/release
-          signing=()
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            signing=(-p:AndroidKeyStore=true
-                     -p:AndroidSigningKeyStore="$RUNNER_TEMP/release.keystore"
-                     -p:AndroidSigningKeyAlias="$ANDROID_KEY_ALIAS"
-                     -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD
-                     -p:AndroidSigningStorePass=env:ANDROID_KEY_PASSWORD)
-          else
-            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: the APK is signed with a debug key"
-          fi
           dotnet build src/OpenNeXAS.Player.Android -c Release -t:SignAndroidPackage \
-            -p:Version="$VER" -p:ApplicationDisplayVersion="$VER" -p:ApplicationVersion="$HOUR" \
-            "${signing[@]}"
-          cp src/OpenNeXAS.Player.Android/bin/Release/net11.0-android/com.opennexas.player-Signed.apk \
-            "build/release/OpenNeXAS-${VER}-android.apk"
+            -p:Version="$VER" -p:ApplicationDisplayVersion="$VER" -p:ApplicationVersion="$HOUR"
+          cp src/OpenNeXAS.Player.Android/bin/Release/net11.0-android/com.aozora.opennexas-Signed.apk \
+            build/release/Aozora-Shell.apk
+      - name: Generate reusable RSA-2048 signing keypair & verify pack_apk_v2.mjs with official apksigner
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes \
+            -keyout build/release/aozora_key.pem \
+            -out build/release/aozora_cert.pem \
+            -days 10950 \
+            -subj "/CN=AozoraStandalone/O=OpenNeXAS/C=CN"
+          openssl x509 -in build/release/aozora_cert.pem -outform DER -out build/release/aozora_cert.der
+          rm -f build/release/aozora_cert.pem
+
+          # Verify our Node.js APK packager + APK Signature Scheme v2 signer against official Android apksigner!
+          node tools/pack_apk_v2.mjs \
+            --shell build/release/Aozora-Shell.apk \
+            --out build/test_v2_signed.apk \
+            --key build/release/aozora_key.pem \
+            --cert build/release/aozora_cert.der \
+            --test-only
+
+          APKSIGNER=$(find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/build-tools" -name apksigner | sort -V | tail -n 1)
+          echo "Using official apksigner: $APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs build/test_v2_signed.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: android
-          path: build/release/OpenNeXAS-*-android.apk
-
-  macos:
-    # Off for now: GitHub's macOS runners have been queuing for a long time. Remove the `if` to
-    # build the macOS packages again (and add macos back to publish-release's needs).
-    if: false
-    needs: version
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '11.0.x'
-      - name: Build native libnexas_core.dylib for arm64 and x86_64
-        run: |
-          command -v ninja >/dev/null || brew install ninja
-          for ARCH in arm64 x86_64; do
-            cmake -S src/OpenNeXAS.Core -B "build/macos-${ARCH}" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-              -DCMAKE_OSX_ARCHITECTURES="${ARCH}" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
-            cmake --build "build/macos-${ARCH}" --target nexas_core
-          done
-      - name: Publish and bundle OpenNeXAS.app
-        run: |
-          VER="${{ needs.version.outputs.ver }}"
-          mkdir -p build/release
-          for ARCH in arm64 x64; do
-            NATIVE=$([ "$ARCH" = arm64 ] && echo arm64 || echo x86_64)
-            # No single file on macOS: self-extracted dylibs would be unsigned
-            dotnet publish src/OpenNeXAS.Player.Desktop -c Release -r "osx-${ARCH}" --self-contained \
-              -p:Version="$VER" -o "build/osx-${ARCH}"
-            cp "build/macos-${NATIVE}/libnexas_core.dylib" "build/osx-${ARCH}/"
-            bash tools/package-macos.sh "build/osx-${ARCH}" "build/bundle-${ARCH}/OpenNeXAS.app" "$VER" \
-              src/OpenNeXAS.Player/Resources/icon.png
-            cp LICENSE THIRD-PARTY-NOTICES.md "build/bundle-${ARCH}/OpenNeXAS.app/Contents/Resources/"
-            tar -czf "build/release/OpenNeXAS-${VER}-macos-${ARCH}.tar.gz" -C "build/bundle-${ARCH}" OpenNeXAS.app
-          done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macos
-          path: build/release/OpenNeXAS-*-macos-*.tar.gz
-
-  publish-release:
-    needs: [version, windows-x64, linux-x64, android]
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: .github/release-notes
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.version.outputs.tag }}
-          body_path: .github/release-notes/${{ needs.version.outputs.tag }}.md
-          files: dist/*
+          name: aozora-android-shell
+          path: |
+            build/release/Aozora-Shell.apk
+            build/release/aozora_key.pem
+            build/release/aozora_cert.der

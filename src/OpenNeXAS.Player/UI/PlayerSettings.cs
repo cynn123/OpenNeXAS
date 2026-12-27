@@ -33,8 +33,11 @@ public enum SettingsPage
 
 public sealed class PlayerUiSettings
 {
+    /// <summary>When true, hides multi-game library & add/remove UI and operates strictly for Kono Aozora ni Yakusoku o.</summary>
+    public static bool SingleGameMode { get; set; } = true;
+
     public AppTheme Theme { get; set; } = AppTheme.MidnightSky;
-    public string Language { get; set; } = "auto";
+    public string Language { get; set; } = "zh";
     public bool LibraryByName { get; set; }
     public bool StretchFill { get; set; }
     public bool CrispPixels { get; set; }
@@ -42,7 +45,7 @@ public sealed class PlayerUiSettings
     public bool ShowFps { get; set; }
     public FramePacing FramePacing { get; set; } = FramePacing.Game;
     /// <summary>Look for newer releases on GitHub (AppUpdater); off: the player does not go online.</summary>
-    public bool CheckGitHub { get; set; } = true;
+    public bool CheckGitHub { get; set; } = false;
     /// <summary>The release the user chose to skip: not told of again.</summary>
     public string SkippedRelease { get; set; } = "";
     /// <summary>Settings &gt; Debug: debug.log, script.log and perf.log in the game's save folder (DebugLog).</summary>

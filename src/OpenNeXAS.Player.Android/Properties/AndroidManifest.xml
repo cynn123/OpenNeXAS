@@ -1,14 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- The game data (several GB of .pac files) is read in place from shared storage, and the saves
-         and settings are kept there (OpenNeXAS/Saves), where file managers see them. -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
-    <!-- GitHub: new releases (AppUpdater), and a new release's APK given to the system's installer -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <application android:label="OpenNeXAS" android:icon="@mipmap/icon" android:roundIcon="@mipmap/icon" android:requestLegacyExternalStorage="true">
+    <!-- Standalone offline package: game data and saves live in the app's own external files directory
+         (/sdcard/Android/data/com.aozora.opennexas/files/), requiring zero runtime storage permissions. -->
+    <application android:label="青空下的约定" android:icon="@mipmap/icon" android:roundIcon="@mipmap/icon">
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files"
                   android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
