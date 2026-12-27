@@ -64,6 +64,7 @@ add_library(nexas_core_obj OBJECT
     src/formats/baldr_unit.cpp
     src/formats/grp_image.cpp
     src/formats/compression.cpp
+    src/formats/zstd.cpp
     src/formats/script.cpp
     src/formats/text.cpp
     src/formats/formats.cpp

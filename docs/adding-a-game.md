@@ -140,6 +140,10 @@ empty or of the wrong size. All entries of the three games in E:\NeXAS read. A f
 compression or a .pac layout the reader does not know: compare with GARbro's NeXAS code
 (`E:\GrandCrossMove\source\GARbro\ArcFormats\Nexas\`).
 
+The compression numbers read so far: 0 and 5 stored, 1 LZSS, 2 Huffman, 3 and 4 zlib, 6 and 7 Zstandard
+(`src/formats/zstd.cpp`; 4 and 7 keep an entry as it is when packing does not make it smaller). GIGA's
+games of about 2020 on use 7.
+
 `oggcheck` then decodes every .ogg with the core's decoder (stb_vorbis): each must give exactly
 the samples per channel that its last Ogg page's granule position says. マジこい！'s 56,929 files
 (62.5 hours) all do. A failure is a file the decoder cannot read, or one that is not Ogg Vorbis

@@ -265,6 +265,10 @@ std::vector<uint8_t> PacArchive::read_entry(const PacEntry& entry) const {
         case CompressionType::DeflateOrNone:
             return deflate_decompress(raw.data(), raw.size(), entry.unpacked_size);
 
+        case CompressionType::Zstd:
+        case CompressionType::ZstdOrNone:
+            return zstd_decompress(raw.data(), raw.size(), entry.unpacked_size);
+
         default:
             return raw;
     }
