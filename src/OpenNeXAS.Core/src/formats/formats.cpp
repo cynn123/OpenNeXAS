@@ -197,8 +197,12 @@ static std::unique_ptr<SpmFile> parse_ani(const uint8_t* data, size_t size) {
 
 std::unique_ptr<SpmFile> SpmFile::parse(const uint8_t* data, size_t size) {
     if (size >= 48 && memcmp(data, "ANI\0", 4) == 0) return parse_ani(data, size);
-    static const char magic[] = "SPM VER-2.00";
+    static const char magic[] = "SPM VER-2.0";
     if (size < 17 || memcmp(data, magic, sizeof(magic) - 1) != 0) return nullptr;
+    // 2.02 (DATA: 23 sprites of Parfait Remake's System.pac) has one more byte after the hit mask and after a
+    // part's flags, 0 in all of them.
+    if (data[11] != '0' && data[11] != '2') return nullptr;
+    const size_t extra = data[11] == '2' ? 1 : 0;
 
     size_t pos = 13;
     bool overrun = false;
@@ -225,6 +229,7 @@ std::unique_ptr<SpmFile> SpmFile::parse(const uint8_t* data, size_t size) {
         // 7-int record: type, left, top, right, bottom, z0, z1). Bit 0 is the UI click hitbox
         // (e.g. TitleMenu3.spm buttons and MCSD-*.spm character-select icons).
         uint32_t hit_mask = static_cast<uint32_t>(I());
+        pos += extra;
         if (overrun) return nullptr;
         for (int bit = 0; bit < 32; ++bit) {
             if (!(hit_mask & (1u << bit))) continue;
@@ -248,6 +253,7 @@ std::unique_ptr<SpmFile> SpmFile::parse(const uint8_t* data, size_t size) {
             I(); I(); // size
             part.src_left = I(); part.src_top = I(); part.src_right = I(); part.src_bottom = I();
             part.flag = I();
+            pos += extra;
             part.alpha = I();
             I();
         }

@@ -76,7 +76,7 @@ struct SpmAnimation {
     int frame_at(int64_t ticks, bool loop) const;
 };
 
-// "SPM VER-2.00" sprite file:
+// "SPM VER-2.00" sprite file (2.02 adds two bytes, see SpmFile::parse):
 //   "SPM VER-2.00\0", u32 frame count, frames, u32 image count, NUL-terminated image names,
 //   animation table: u32 page count (1), u32 count, per animation a NUL-terminated cp932 name,
 //   u32 step count, 2 x i32 (0 in マジこい！), steps of i32 duration, i32 frame × pages. Interface.spm
