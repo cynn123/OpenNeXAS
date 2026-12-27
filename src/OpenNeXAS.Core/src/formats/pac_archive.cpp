@@ -117,7 +117,7 @@ bool PacArchive::try_open_v1(const uint8_t* data, size_t file_size) {
     uint32_t index_size = read_u32(data + file_size - 4);
     int unpacked_size = count * 0x4C;
 
-    if (index_size >= file_size || index_size > (uint32_t)unpacked_size * 2)
+    if (index_size >= file_size || index_size > (uint32_t)unpacked_size * 2 + 1024)
         return false;
 
     // Read and decrypt index
