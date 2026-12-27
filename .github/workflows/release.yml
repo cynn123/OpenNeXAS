@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 1.0.0)'
+        description: 'Release version (e.g. 1.0.1)'
         required: true
 
 permissions:
@@ -21,9 +21,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.x'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - name: Install Android workload and Ninja
         run: |
           sudo apt-get update && sudo apt-get install -y ninja-build
@@ -35,40 +32,18 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="${NDK}/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DCMAKE_BUILD_TYPE=Release
           cmake --build build/android-arm64-v8a
-      - name: Build arm64-v8a Shell APK
+      - name: Build signed arm64-v8a APK
         run: |
-          VER="${{ github.event.inputs.version || '1.0.0' }}"
+          VER="${{ github.event.inputs.version || '1.0.1' }}"
           HOUR=$(( $(date -u +%s) / 3600 ))
           mkdir -p build/release
           dotnet build src/OpenNeXAS.Player.Android -c Release -t:SignAndroidPackage \
             -p:Version="$VER" -p:ApplicationDisplayVersion="$VER" -p:ApplicationVersion="$HOUR"
           cp src/OpenNeXAS.Player.Android/bin/Release/net11.0-android/com.aozora.opennexas-Signed.apk \
-            build/release/Aozora-Shell.apk
-      - name: Generate reusable RSA-2048 signing keypair & verify pack_apk_v2.mjs with official apksigner
-        run: |
-          openssl req -x509 -newkey rsa:2048 -nodes \
-            -keyout build/release/aozora_key.pem \
-            -out build/release/aozora_cert.pem \
-            -days 10950 \
-            -subj "/CN=AozoraStandalone/O=OpenNeXAS/C=CN"
-          openssl x509 -in build/release/aozora_cert.pem -outform DER -out build/release/aozora_cert.der
-          rm -f build/release/aozora_cert.pem
-
-          # Verify our Node.js APK packager + APK Signature Scheme v2 signer against official Android apksigner!
-          node tools/pack_apk_v2.mjs \
-            --shell build/release/Aozora-Shell.apk \
-            --out build/test_v2_signed.apk \
-            --key build/release/aozora_key.pem \
-            --cert build/release/aozora_cert.der \
-            --test-only
-
+            "build/release/Aozora-CN-${VER}-arm64.apk"
           APKSIGNER=$(find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/build-tools" -name apksigner | sort -V | tail -n 1)
-          echo "Using official apksigner: $APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs build/test_v2_signed.apk
+          "$APKSIGNER" verify --verbose "build/release/Aozora-CN-${VER}-arm64.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: aozora-android-shell
-          path: |
-            build/release/Aozora-Shell.apk
-            build/release/aozora_key.pem
-            build/release/aozora_cert.der
+          name: aozora-android-apk
+          path: build/release/Aozora-CN-*-arm64.apk

@@ -151,12 +151,25 @@ public partial class MainView : UserControl
         ApplySafeArea(_safeArea);
     }
 
+    public void ShowInitPrompt(string message, string buttonText, Action onSelect)
+    {
+        TxtInitTitle.Text = UiStrings.InitTitle;
+        TxtInitStatus.Text = message;
+        InitProgressBar.IsVisible = false;
+        TxtInitDetail.Text = "";
+        _initRetryAction = onSelect;
+        BtnInitRetry.Content = buttonText;
+        BtnInitRetry.IsVisible = true;
+        InitOverlay.IsVisible = true;
+    }
+
     public void ShowInitProgress(string status, double progress01, string detail)
     {
         TxtInitTitle.Text = UiStrings.InitTitle;
         TxtInitStatus.Text = status;
         InitProgressBar.IsVisible = true;
-        InitProgressBar.Value = Math.Clamp(progress01 * 100.0, 0.0, 100.0);
+        InitProgressBar.IsIndeterminate = progress01 < 0;
+        if (progress01 >= 0) InitProgressBar.Value = Math.Clamp(progress01 * 100.0, 0.0, 100.0);
         TxtInitDetail.Text = detail;
         BtnInitRetry.IsVisible = false;
         _initRetryAction = null;

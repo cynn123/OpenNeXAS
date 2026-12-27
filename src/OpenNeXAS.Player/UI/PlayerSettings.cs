@@ -36,6 +36,9 @@ public sealed class PlayerUiSettings
     /// <summary>When true, hides multi-game library & add/remove UI and operates strictly for Kono Aozora ni Yakusoku o.</summary>
     public static bool SingleGameMode { get; set; } = true;
 
+    /// <summary>Platform callback to open the native ZIP data pack importer (Android).</summary>
+    public static Action? RequestDataPackImport { get; set; }
+
     public AppTheme Theme { get; set; } = AppTheme.MidnightSky;
     public string Language { get; set; } = "zh";
     public bool LibraryByName { get; set; }

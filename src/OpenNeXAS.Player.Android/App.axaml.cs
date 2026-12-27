@@ -29,6 +29,8 @@ public partial class App : Avalonia.Application
         if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
         {
             var view = s_view = new MainView();
+            PlayerUiSettings.RequestDataPackImport = () =>
+                BundledGameExtractor.PromptForZip(global::Android.App.Application.Context, view, mandatory: false);
             singleView.MainView = view;
             view.AttachedToVisualTree += (_, _) =>
             {

@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 using Android.Views;
@@ -21,6 +22,9 @@ namespace OpenNeXAS.Player.Android;
         ConfigChanges.Navigation | ConfigChanges.Density)]
 public class MainActivity : AvaloniaMainActivity<App>
 {
+    private const int PickZipRequestCode = 4091;
+    private Action<global::Android.Net.Uri?>? _zipPickCallback;
+
     public static MainActivity? Current { get; private set; }
 
     private static bool s_resolverInstalled;
@@ -39,6 +43,41 @@ public class MainActivity : AvaloniaMainActivity<App>
         }
         catch { }
     }
+
+    public void PickZipFile(Action<global::Android.Net.Uri?> callback)
+    {
+        _zipPickCallback = callback;
+        var intent = new Intent(Intent.ActionOpenDocument);
+        intent.AddCategory(Intent.CategoryOpenable);
+        intent.SetType("*/*");
+        intent.PutExtra(Intent.ExtraMimeTypes, new[] { "application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*" });
+#pragma warning disable CA1422
+        StartActivityForResult(intent, PickZipRequestCode);
+#pragma warning restore CA1422
+    }
+
+    public void SetKeepScreenOn(bool on)
+    {
+        RunOnUiThread(() =>
+        {
+            if (on) Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
+            else Window?.ClearFlags(WindowManagerFlags.KeepScreenOn);
+        });
+    }
+
+#pragma warning disable CA1422
+    protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+    {
+        if (requestCode == PickZipRequestCode)
+        {
+            var cb = _zipPickCallback;
+            _zipPickCallback = null;
+            cb?.Invoke(resultCode == Result.Ok ? data?.Data : null);
+            return;
+        }
+        base.OnActivityResult(requestCode, resultCode, data);
+    }
+#pragma warning restore CA1422
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {

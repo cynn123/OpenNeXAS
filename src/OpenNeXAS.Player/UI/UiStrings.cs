@@ -43,13 +43,22 @@ public static class UiStrings
     public static string AppTitle => T("青空下的约定", "Kono Aozora ni Yakusoku o", "Kono Aozora ni Yakusoku o", "この青空に約束を―");
     public static string Home => T("主页", "Trang chủ", "Home", "ホーム");
     public static string BackToHome => T("← 返回主页", "← Quay lại", "← Back", "← 戻る");
-    public static string StandaloneBadge => T("简体中文整合版 · OpenNeXAS 引擎", "Bản tích hợp · OpenNeXAS", "Standalone Edition · OpenNeXAS", "統合版 · OpenNeXAS");
+    public static string StandaloneBadge => T("简体中文专版 · OpenNeXAS 引擎", "Bản chuyên dụng · OpenNeXAS", "Dedicated Edition · OpenNeXAS", "専用版 · OpenNeXAS");
     public static string InitTitle => T("青空下的约定", "Kono Aozora ni Yakusoku o", "Kono Aozora ni Yakusoku o", "この青空に約束を―");
-    public static string InitPreparing => T("正在初始化游戏数据（仅首次启动需要，请稍候）…", "Đang khởi tạo dữ liệu game (chỉ lần đầu)…", "Preparing game data (first launch only)…", "ゲームデータを展開しています（初回のみ）…");
-    public static string InitFileProgress => T("正在释放：{0}（{1} / {2}）", "Đang giải nén: {0} ({1} / {2})", "Extracting: {0} ({1} / {2})", "展開中: {0} ({1} / {2})");
-    public static string InitFailed => T("初始化游戏数据失败：{0}", "Khởi tạo dữ liệu thất bại: {0}", "Failed to initialize game data: {0}", "データの展開に失敗しました: {0}");
-    public static string InitRetry => T("重试", "Thử lại", "Retry", "再試行");
-    public static string InitMissingAssets => T("安装包内未检测到内置游戏数据。", "Không tìm thấy dữ liệu game tích hợp trong APK.", "Bundled game data not found inside the APK.", "APK内にゲームデータが見つかりません。");
+    public static string InitNeedPack => T(
+        "首次启动请导入《青空下的约定》游戏数据包（.zip 压缩包）。解压完成后即可直接游玩，源压缩包可安全删除。",
+        "Lần đầu khởi chạy, hãy chọn gói dữ liệu game (.zip). Sau khi giải nén bạn có thể xóa file .zip gốc.",
+        "First launch: please select the game data pack (.zip). Once extracted, you can safely delete the original .zip.",
+        "初回起動時はゲームデータパック（.zip）を選択してください。展開後は元の .zip を削除できます。");
+    public static string InitSelectZip => T("选择游戏数据包 (.zip)", "Chọn gói dữ liệu (.zip)", "Select Data Pack (.zip)", "データパックを選択 (.zip)");
+    public static string InitPreparing => T("正在解压游戏数据包（仅首次导入需要，请保持前台运行）…", "Đang giải nén dữ liệu game (chỉ lần đầu)…", "Extracting game data pack (first import only)…", "ゲームデータを展開しています（初回のみ）…");
+    public static string InitFileProgress => T("正在解压：{0}（{1} / {2}）", "Đang giải nén: {0} ({1} / {2})", "Extracting: {0} ({1} / {2})", "展開中: {0} ({1} / {2})");
+    public static string InitFailed => T("数据包导入失败：{0}", "Nhập dữ liệu thất bại: {0}", "Failed to import data pack: {0}", "データのインポートに失敗しました: {0}");
+    public static string InitRetry => T("重新选择数据包 (.zip)", "Chọn lại gói (.zip)", "Select Data Pack Again (.zip)", "データパックを再選択 (.zip)");
+    public static string InitInvalidPack => T("所选压缩包内未找到有效的《青空下的约定》资源文件（缺少 Script.pac 或 CK-GAL2.pac）。", "File .zip không chứa dữ liệu hợp lệ (thiếu Script.pac / CK-GAL2.pac).", "Selected ZIP does not contain valid game files (missing Script.pac or CK-GAL2.pac).", "選択したZIPに有効なゲームファイルが含まれていません。");
+    public static string ReimportDataPack => T("重新导入游戏数据包", "Nhập lại gói dữ liệu (.zip)", "Re-import data pack (.zip)", "データパックを再インポート");
+    public static string ReimportDataPackHelp => T("从手机存储重新选择 .zip 数据包解压覆盖游戏资源（不会影响已有存档）。", "Chọn lại file .zip để giải nén lại dữ liệu game (không ảnh hưởng save).", "Select a .zip data pack to re-extract game files (your saves are kept).", "ZIPデータパックを再選択してゲームファイルを再展開します（セーブは保持されます）。");
+    public static string ReimportButton => T("选择 ZIP 导入", "Chọn ZIP", "Import ZIP", "ZIPを選択");
 
     // Navigation & library
     public static string Library => T("游戏库", "Thư viện", "Library", "ライブラリ");

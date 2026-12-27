@@ -312,9 +312,23 @@ public sealed class SettingsView : UserControl
 
         if (PlayerUiSettings.SingleGameMode)
         {
+            var dataRows = new List<Control>
+            {
+                Row(UiStrings.SaveRoot, PlayerUiSettings.AppDataDir, open),
+            };
+            if (PlayerUiSettings.RequestDataPackImport != null)
+            {
+                var reimport = new Button { Content = UiStrings.ReimportButton };
+                reimport.Click += (_, _) =>
+                {
+                    Close();
+                    PlayerUiSettings.RequestDataPackImport?.Invoke();
+                };
+                dataRows.Add(Row(UiStrings.ReimportDataPack, UiStrings.ReimportDataPackHelp, reimport));
+            }
             return
             [
-                Group(UiStrings.GroupData, Row(UiStrings.SaveRoot, PlayerUiSettings.AppDataDir, open)),
+                Group(UiStrings.GroupData, dataRows.ToArray()),
                 Group(UiStrings.GroupDebug, Row(UiStrings.DebugLogs, UiStrings.DebugLogsHelp, debug)),
             ];
         }
