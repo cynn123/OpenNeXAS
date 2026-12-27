@@ -850,6 +850,7 @@ private:
     // The system-screen backdrop (0x45eb60, counter +0x74): up while the backlog or a system
     // screen is open, down after (step_backlog); drawn while above 0.
     int backdrop_ = 0;
+    int wallpaper_ = -1; // the row of MenuWallpaper.dat on it
     void draw_backdrop(DrawList& list);
     void draw_backlog_box(DrawList& list, int top, int middle, int bottom, double y, double height, double opacity, double x = 0);
 
@@ -989,6 +990,8 @@ public:
     virtual bool key(const std::string& name) { (void)name; return false; }
     // A system screen of the exe (save, load, config): drawn over the system-screen backdrop.
     virtual bool backdrop() const { return false; }
+    // Its row of MenuWallpaper.dat (Engine::menu_wallpaper); -1: none.
+    virtual int wallpaper() const { return -1; }
     // The exe's system screens slide their bars and items back out when they close (state 6 of
     // each object): begin_close() starts that, and Game keeps drawing the screen (without input)
     // until closed() says it is gone.

@@ -124,6 +124,8 @@ public:
     Json events() const;
     Json script_names() const;
     Json button(int row);
+    // The picture behind a system screen (Parfait Remake's MenuWallpaper.dat): 0 backlog, 2 save, 3 load, 4 settings.
+    AssetRef menu_wallpaper(int row);
     Json visual_images(int row);
     Json visual_thumbnail(int row) const;
     // A Config.pac table's int cells, row by row (CGMode.dat, MusicMode.dat, ReplayMode.dat,
@@ -257,7 +259,7 @@ private:
     std::map<std::string, AlphaMap> alpha_maps_;
     std::map<int, std::vector<uint8_t>> rules_;
     std::optional<std::vector<uint8_t>> curtain_tile_;
-    std::unique_ptr<DatTable> visual_, stand_, stand_pos_, bgm_, event_table_, event_group_, buttons_;
+    std::unique_ptr<DatTable> visual_, stand_, stand_pos_, bgm_, event_table_, event_group_, buttons_, wallpapers_;
 
     SceneState scene_;
     std::unique_ptr<ScriptVm> vm_;

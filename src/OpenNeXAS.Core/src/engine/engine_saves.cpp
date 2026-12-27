@@ -869,6 +869,7 @@ Json Engine::save_info(int slot) const {
         info["DateDay"] = save["Scene"]["DateDay"];
     }
     info["Summary"] = save["Summary"];
+    if (save["Scene"].is_object()) info["EventName"] = save["Scene"]["EventName"];
     info["Caption"] = save["Scene"].is_object() ? save["Scene"]["SaveCaption"] : Json("");
     int ev_id = save.has("EventId") ? save["EventId"].as_int(-1)
               : (save["Scene"].is_object() ? save["Scene"]["EventId"].as_int(-1) : -1);

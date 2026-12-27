@@ -483,7 +483,7 @@ void Engine::close() {
     sizes_.clear();
     alpha_maps_.clear();
     rules_.clear();
-    visual_.reset(); stand_.reset(); stand_pos_.reset(); bgm_.reset(); event_table_.reset(); event_group_.reset(); buttons_.reset();
+    visual_.reset(); stand_.reset(); stand_pos_.reset(); bgm_.reset(); event_table_.reset(); event_group_.reset(); buttons_.reset(); wallpapers_.reset();
     archives_.clear();
     nmvs_.clear();
     nmv_lru_.clear();

@@ -891,6 +891,8 @@ GameProfile GameProfile::detect(const std::string& game_dir,
             } else if (is_parfait_remake_table(*table)) {
                 p.generation = Generation::MajikoiA;
                 p.engine_builtins = ParfaitRemakeBuiltins;
+                p.rules.first_autosave_slot = kParfaitRemakeFirstAutosave;
+                p.rules.last_autosave_slot = kParfaitRemakeFirstAutosave + 23;
                 read_majikoi_a_system_dat(p, *parfait_remake_columns(*table), read);
             } else {
                 p.generation = Generation::Majikoi;

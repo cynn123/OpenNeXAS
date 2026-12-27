@@ -303,10 +303,12 @@ std::unique_ptr<GameScreen> make_classic_save_dock(Game& game);
 
 std::unique_ptr<GameScreen> make_save_screen(Game& game, bool save) {
     if (!game.profile().is_majikoi_family()) return make_classic_save_screen(game, save); // and Parfait's (same design)
+    if (game.profile().is_parfait_remake()) return make_parfait_remake_save_screen(game, save);
     return make_majikoi_save_screen(game, save);
 }
 std::unique_ptr<GameScreen> make_save_dock(Game& game) {
     if (!game.profile().is_majikoi_family()) return make_classic_save_dock(game);
+    if (game.profile().is_parfait_remake()) return make_parfait_remake_save_screen(game, true);
     return make_majikoi_save_screen(game, true);
 }
 

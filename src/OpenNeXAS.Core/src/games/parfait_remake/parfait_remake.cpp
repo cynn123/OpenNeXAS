@@ -57,7 +57,7 @@ constexpr Columns kColumns[] = {
     // Colours: one more here, the save list's event name (703). Then the numbers at the end.
     {546, 563, 685, Plain}, {564, 608, 706, Plain}, {697, 706, 937, Plain},
 };
-constexpr int kColumnCount = 707;
+constexpr int kColumnCount = kParfaitRemakeSystemColumns;
 // 22 fonts of width, height, spacing and line gap; here each has four more numbers.
 constexpr int kFontColumn = 609, kFonts = 22, kFontFrom = 751, kFontStep = 8;
 // Texts that have no counterpart here: key names and the like.
@@ -72,7 +72,8 @@ constexpr Rows kRows[] = {
     {69, 69, 114, ExtraModeControlBar}, {70, 71, 107, SoundBar}, {72, 72, 110, SoundBar}, {73, 73, 109, SoundBar},
     {74, 74, 115, ExtraModeControlBar}, {75, 79, 116, SlideshowBar}, {80, 84, 121, ExtraModeBar}, {85, 87, 126, CheckWindow},
 };
-constexpr int kRowCount = 465;
+constexpr int kRowCount = kParfaitRemakeButtonRows;
+constexpr int kFirstConfigRow = 129;
 
 // {id here, Majikoi A's id}: the same function with the same arguments. Both dispatchers keep the engine's own order,
 // so the differences are in steps, each where one of them has a function the other has not.
@@ -109,8 +110,13 @@ std::unique_ptr<DatTable> parfait_remake_columns(const DatTable& system) {
         for (int i = c.first; i <= c.last; ++i) from[i] = c.from + i - c.first, file[i] = c.file;
     for (int f = 0; f < kFonts; ++f)
         for (int i = 0; i < 4; ++i) from[kFontColumn + 4 * f + i] = kFontFrom + kFontStep * f + i;
+    // After them the table as it is, for the screens that differ, with the same animation numbers.
+    for (int c = 0; c < system.columns(); ++c) from.push_back(c), file.push_back(Plain);
+    for (const auto& c : kColumns)
+        for (int i = 0; i <= c.last - c.first; ++i) file[kColumnCount + c.from + i] = c.file;
+    std::fill_n(file.begin() + kColumnCount + 446, 11, Save); // the quick saves' digits
     auto table = system.with_columns(from);
-    for (int c = 0; c < kColumnCount; ++c)
+    for (int c = 0; c < static_cast<int>(from.size()); ++c)
         if (file[c] != Plain) table->set_int(0, c, interface_anim(file[c], table->get_int(0, c)));
     return table;
 }
@@ -121,12 +127,17 @@ static std::unique_ptr<DatTable> parfait_remake_buttons(const DatTable& buttons)
     std::vector<int> from(kRowCount, 0), file(kRowCount, Plain); // row 0 is an empty one
     for (const auto& r : kRows)
         for (int i = r.first; i <= r.last; ++i) from[i] = r.from + i - r.first, file[i] = r.file;
+    // After them the table as it is, for the screens that differ.
+    for (int r = 0; r < buttons.count(); ++r) from.push_back(r), file.push_back(r >= kFirstConfigRow ? Config : Plain);
+    for (const auto& r : kRows)
+        for (int i = 0; i <= r.last - r.first; ++i) file[kRowCount + r.from + i] = r.file;
+    std::fill(file.begin() + kRowCount + 80, file.begin() + kRowCount + 107, TabBar);
     auto table = buttons.with_rows(from);
-    for (int r = 0; r < kRowCount; ++r) {
+    for (int r = 0; r < static_cast<int>(from.size()); ++r) {
         if (file[r] == Plain) continue;
         const bool slider = table->get_int(r, 2) > 0;
         for (int c = 3; c <= 5; ++c)
-            table->set_int(r, c, interface_anim(slider ? Slider : r == 55 && c != 5 ? Config : file[r], table->get_int(r, c)));
+            table->set_int(r, c, interface_anim(slider ? Slider : (r == 55 || r == kRowCount + 79) && c != 5 ? Config : file[r], table->get_int(r, c)));
     }
     // Yes and No have no plain picture, only the one of a button that is not pointed at (column 4) and the lit one (5).
     for (int r : {85, 86}) {

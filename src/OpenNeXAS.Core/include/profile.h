@@ -140,6 +140,7 @@ struct GameProfile {
         int sysvoice_exit = -1;                // Majikoi: -1; Aozora 0x411c40: 15; Parfait 0x4125fa: 14
 
         // Saves & text / typewriter
+        int first_autosave_slot = 100;
         int last_autosave_slot = 119;          // Majikoi: 119 (20 autosaves); Aozora 0x423190 / Parfait 0x41e9d0: 109 (10)
         int save_list_rows = 119;              // Majikoi 0x4396a5: 119; Aozora 0x428340 / Parfait 0x41e320: 109
         int face_fade_ms = 0;                  // Majikoi: 0; Aozora 0x42f5d0: 200 (12 f); Parfait 0x425bf0: 333 (20 f)

@@ -107,17 +107,17 @@ void Game::autosave() {
     namespace fs = std::filesystem;
     std::error_code ec;
     // Parfait (0x41e9d0) & Aozora (0x423190) keep 10 autosaves, files 100-109 (9 moves); Majikoi keeps 20.
-    int last = profile().rules.last_autosave_slot;
-    for (int s = last - 1; s >= 100; --s) {
+    const int first = profile().rules.first_autosave_slot, last = profile().rules.last_autosave_slot;
+    for (int s = last - 1; s >= first; --s) {
         engine_.delete_save(s + 1);
         engine_.swap_saves(s, s + 1);
         fs::remove(fs::u8path(thumbnail_path(s + 1)), ec);
         if (fs::exists(fs::u8path(thumbnail_path(s)), ec)) fs::rename(fs::u8path(thumbnail_path(s)), fs::u8path(thumbnail_path(s + 1)), ec);
     }
-    if (engine_.save_to(100, waiting_ == WaitKind::Choice)) {
+    if (engine_.save_to(first, waiting_ == WaitKind::Choice)) {
         Json t = Json::object();
         t["Op"] = "thumbnail";
-        t["Path"] = thumbnail_path(100);
+        t["Path"] = thumbnail_path(first);
         request(t);
         info(program_text("オートセーブしました"));
     }

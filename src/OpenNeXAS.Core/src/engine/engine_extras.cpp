@@ -193,6 +193,13 @@ Json Engine::button(int row) {
     return j;
 }
 
+AssetRef Engine::menu_wallpaper(int row) {
+    if (!profile_.is_parfait_remake() || row < 0) return {};
+    if (!wallpapers_) wallpapers_ = load_table("MenuWallpaper.dat");
+    if (!wallpapers_ || row >= wallpapers_->count()) return {};
+    return find(wallpapers_->get_str(row, 0), {"System"});
+}
+
 Json Engine::visual_images(int row) { return background_json(row, ImageEffect{}); }
 
 // Thumbnail.pac holds T_<Visual file> for Majikoi/Aozora and Thum_%03d.bmp (by VisualInfo row)

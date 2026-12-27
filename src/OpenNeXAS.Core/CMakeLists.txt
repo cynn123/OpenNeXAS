@@ -123,6 +123,7 @@ add_library(nexas_core_obj OBJECT
     src/games/majikoi_s/script_vm_majikoi_s.cpp
     src/games/majikoi_a/script_vm_majikoi_a.cpp
     src/games/parfait_remake/parfait_remake.cpp
+    src/games/parfait_remake/parfait_remake_save_screen.cpp
     src/games/parfait_remake/script_vm_parfait_remake.cpp
     src/games/aozora/script_vm_aozora.cpp
     src/games/aozora/game_aozora.cpp

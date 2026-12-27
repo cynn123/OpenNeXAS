@@ -595,6 +595,8 @@ void Game::draw_backdrop(DrawList& list) {
     int interlace_alpha = interlace_alpha_cfg * 8 * backdrop_ / back;
     if (AssetRef il = engine_.find("Interlace.png", {"System"}); il.valid() && interlace_alpha > 0)
         draw_texture(list, {il.archive, il.file, false, {}}, 0, 0, ScreenWidth, ScreenHeight, interlace_alpha / 256.0);
+    if (AssetRef paper = engine_.menu_wallpaper(wallpaper_); paper.valid())
+        draw_texture(list, {paper.archive, paper.file, false, {}}, 0, 0, ScreenWidth, ScreenHeight, static_cast<double>(backdrop_) / back);
 }
 
 void Game::draw_backlog(DrawList& list) {

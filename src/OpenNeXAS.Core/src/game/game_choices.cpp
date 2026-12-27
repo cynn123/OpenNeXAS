@@ -45,6 +45,9 @@ void Game::show_choices() {
     double left = std::floor((ScreenWidth - width) / 2);
     double span = 50.0 * (static_cast<double>(choices.size()) - 1);
     double top = centre - std::trunc(span / 2);
+    // Parfait Remake (0x60a01b): in the middle of what the message window, or without one the bar, leaves free.
+    if (profile().is_parfait_remake())
+        top = std::trunc(((engine_.scene().window_visible ? l.window_y : bar_y()) - 50.0 * static_cast<double>(choices.size())) / 2);
     bool ao = profile().generation == Generation::Aozora;
     bool pf = profile().generation == Generation::Parfait;
     bool legacy = ao || pf;
@@ -297,16 +300,19 @@ void Game::draw_choice(DrawList& list, const ChoiceView& c) {
         h[3] = 40;
     } else {
     double bw = c.w + w[5] - w[2];
+    // Each piece replaces what is under it on the item's own picture (blit 0). Parfait Remake's right one has a clear edge.
+    const bool cut_middle = profile().is_parfait_remake();
     auto texture = [&](int left, int middle, int right, double tw, double th, int32_t blit, uint32_t colour,
                        double opacity) {
         size_t first = list.items.size();
         for (double x = w[3]; w[4] > 0 && x < bw - w[5]; x += w[4]) draw_frame_blit(list, middle, cx + x, cy, blit, colour, opacity);
+        const size_t middles = list.items.size();
         draw_frame_blit(list, left, cx, cy, blit, colour, opacity);
         draw_frame_blit(list, right, cx + bw - w[5], cy, blit, colour, opacity);
         for (size_t i = first; i < list.items.size(); ++i) { // the texture's own edges
             DrawItem& item = list.items[i];
             item.clip_x = static_cast<float>(cx), item.clip_y = static_cast<float>(cy);
-            item.clip_w = static_cast<float>(tw), item.clip_h = static_cast<float>(th);
+            item.clip_w = static_cast<float>(cut_middle && i < middles ? bw - w[5] : tw), item.clip_h = static_cast<float>(th);
         }
     };
     if (ao) {
@@ -369,7 +375,7 @@ void Game::draw_choice(DrawList& list, const ChoiceView& c) {
         } else {
             s.top = s.bottom = 0xFF000000u | ui_colour(p, c.chosen_before ? 1 : 2);
             s.gradient = false;
-            s.outline = 0;
+            s.outline = p.is_parfait_remake() ? std::clamp(settings_.option(144), 0, 2) : 0; // 0x614120
             double ty = cy + std::trunc((h[3] - s.font_size) / 2);
             draw_text(list, c.text, s, cx + 10, ty + GlyphTop, c.text_fade / 6.0);
         }

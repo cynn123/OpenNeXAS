@@ -16,10 +16,15 @@ namespace nexas {
 // game's program of 2021-02-17 (builtin dispatcher 0x5c495d, table 0x5cece0; script interpreter 0x749d5c, table 0x74ad68).
 
 bool is_parfait_remake_table(const DatTable& system);
-// System.dat with Majikoi A's 707 columns.
+// System.dat with Majikoi A's 707 columns, and Button.dat with its 465 rows; what the game's own table holds follows
+// from there on, for the screens that are this game's own.
+constexpr int kParfaitRemakeSystemColumns = 707, kParfaitRemakeButtonRows = 465;
 std::unique_ptr<DatTable> parfait_remake_columns(const DatTable& system);
 // Any table of Config.pac (its name in lower case) as Majikoi A has it.
 std::unique_ptr<DatTable> parfait_remake_table(const std::string& name, std::unique_ptr<DatTable> table);
+
+// Save files: 1-120 the player's, then 24 autosaves and 12 quick saves, the newest first.
+constexpr int kParfaitRemakeFirstAutosave = 201, kParfaitRemakeFirstQuickSave = 301;
 
 // A builtin id as Majikoi A's, or kParfaitRemakeBase + id for one Majikoi A's VM does not have
 // (ScriptVm::call_builtin_parfait_remake).

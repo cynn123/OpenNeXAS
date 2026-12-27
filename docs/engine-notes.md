@@ -1922,6 +1922,16 @@ Read from the game's program (built 2021-02-17, base `0x400000`) and data.
   so the click test looks the frame up (`Engine::still`).
 - **System voice** (`0x59e530`): `SystemVoiceFileName.dat` has 19 rows for each character of `SystemVoice.dat` and up to 16
   files a row, one of them picked at random. `System.dat` column 189 is who speaks, -2 = anyone.
+- **Its own columns and rows**: the screens below read what Majikoi A's tables have no place for. The table as it is follows
+  Majikoi A's part: `System.dat` column n is 707 + n, `Button.dat` row n is 465 + n.
+- **Backdrop**: `MenuWallpaper.dat` names a picture behind each system screen: 0 backlog, 1 save panel, 2 save, 3 load,
+  4 settings. The colour under it has alpha 0.
+- **Save and load** (`0x605720`, an item `0x6040f0` / `0x602e70`): 12 items a page (`Button.dat` 38-49, columns 421 / 422
+  their size) and 13 pages (rows 80-92): 120 saves, 24 autosaves, 12 quick saves; rows 93-95 move, delete and edit. In an
+  item: the event's name at (38, 5), a line under it, the thumbnail (465-468), the comment (472, 473; 475 rows), the date
+  (476, 477) and the number at the top left. The panel in play shows 12 saves (rows 16-27).
+- **Texts**: a font's four further numbers are gradient, weight, outline and shadow, -1 = what the player chose (`0x6140e0`).
+- **Choices** (`0x608b10`): centred in the height above the message window, or above the bar without one.
 
 ### Editions sold one part at a time (2013-2016) and SPARK! (`GameProfile::engine_builtins`)
 

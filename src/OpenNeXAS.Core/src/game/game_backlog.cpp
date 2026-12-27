@@ -86,6 +86,7 @@ void Game::close_backlog() {
 // counts up while its entry is under the pointer and not closing, else down (0x4659ac).
 void Game::step_backlog() {
     bool system = backlog_open_ || (screen_ && screen_->backdrop());
+    if (system) wallpaper_ = screen_ && screen_->backdrop() ? screen_->wallpaper() : 0;
     backdrop_ = std::clamp(backdrop_ + (system ? 1 : -1), 0, backdrop_frames());
     // The scroll bar slides in (state 3), then pulses its arrow glows (state 2); after closing it
     // slides back out (state 6) and is deleted (0x482f10).
