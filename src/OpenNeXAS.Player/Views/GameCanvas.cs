@@ -21,7 +21,9 @@ namespace OpenNeXAS.Player.Views;
 /// </summary>
 public sealed class GameCanvas : Control
 {
-    public const int ScreenWidth = 800, ScreenHeight = 600;
+    /// <summary>The size of the open game's picture (its System.dat): 800 x 600, 1280 x 720 in later games.</summary>
+    public static int ScreenWidth { get; private set; } = 800;
+    public static int ScreenHeight { get; private set; } = 600;
 
     // MS Gothic on Windows; common Japanese-capable fallbacks on Linux / Android. The core lays
     // text out in MS Gothic's cells (half-width Latin, full-width kana and kanji), so Gothics with
@@ -261,9 +263,19 @@ public sealed class GameCanvas : Control
         set
         {
             _game = value;
+            if (value != null) ReadScreenSize(value);
             ClearCaches();
             RemoveFolderFonts();
         }
+    }
+
+    private void ReadScreenSize(NativeGame game)
+    {
+        using var profile = JsonDocument.Parse(game.Call("{\"Op\":\"Profile\"}"));
+        if (!profile.RootElement.TryGetProperty("Width", out var w) || !profile.RootElement.TryGetProperty("Height", out var h)) return;
+        if (w.GetInt32() <= 0 || h.GetInt32() <= 0) return;
+        Width = ScreenWidth = w.GetInt32();
+        Height = ScreenHeight = h.GetInt32();
     }
 
     public void ClearCaches()

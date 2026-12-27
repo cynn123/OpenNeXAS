@@ -20,7 +20,8 @@ namespace OpenNeXAS.Player.Views;
 /// </summary>
 public partial class MainView : UserControl
 {
-    public const int ScreenWidth = GameCanvas.ScreenWidth, ScreenHeight = GameCanvas.ScreenHeight;
+    public static int ScreenWidth => GameCanvas.ScreenWidth;
+    public static int ScreenHeight => GameCanvas.ScreenHeight;
 
     /// <summary>Set by the platform head: starts sound output pulling the game's sound.</summary>
     public static Func<GameAudio, IDisposable?>? AudioOutputFactory { get; set; }
@@ -751,9 +752,10 @@ public partial class MainView : UserControl
     {
         using var full = Canvas.RenderWorld();
         if (full == null || path.Length == 0) return;
-        using var small = new RenderTargetBitmap(new PixelSize(133, 100));
+        int height = ScreenHeight > 600 ? 108 : 100, width = height * ScreenWidth / ScreenHeight; // 133 x 100, 192 x 108
+        using var small = new RenderTargetBitmap(new PixelSize(width, height));
         using (var ctx = small.CreateDrawingContext())
-            ctx.DrawImage(full, new Rect(0, 0, ScreenWidth, ScreenHeight), new Rect(0, 0, 133, 100));
+            ctx.DrawImage(full, new Rect(0, 0, ScreenWidth, ScreenHeight), new Rect(0, 0, width, height));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         small.Save(path);
     }

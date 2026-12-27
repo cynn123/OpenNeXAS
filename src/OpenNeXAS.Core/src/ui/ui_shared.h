@@ -14,7 +14,7 @@ namespace nexas {
 
 namespace screen_ui {
 
-inline constexpr double W = Game::ScreenWidth, H = Game::ScreenHeight;
+inline const double &W = ScreenSize::w, &H = ScreenSize::h;
 
 inline TextStyle style(double size, double char_width) {
     TextStyle s;

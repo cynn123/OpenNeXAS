@@ -101,12 +101,12 @@ struct ExeButton {
 // frontend only decodes images, draws, forwards input and sends the mixed sound to the device.
 class Game {
 public:
-    static constexpr int ScreenWidth = Engine::ScreenWidth;
+    static inline const int& ScreenWidth = ScreenSize::width;
     // The exe places each GetGlyphOutlineA bitmap at row_top + tmAscent - gmptGlyphOrigin.y
     // (0x467983), with outline padding cancelled by CString's draw offset (-outline, 0x46994f);
     // the frontend's CellMetrics matches tmAscent directly, so there is no extra top offset.
     static constexpr double GlyphTop = 0;
-    static constexpr int ScreenHeight = Engine::ScreenHeight;
+    static inline const int& ScreenHeight = ScreenSize::height;
 
     Game();
     ~Game();
@@ -788,9 +788,9 @@ private:
         int bg_blit = 0;
         int wave_freq = 0, wave_phase = 0; // 0x0f6: +0x3a8, +0x3ac
         int64_t wave_frame = 0;            // the 1/60 s frames the phase has advanced through
-        double bg_cx = 400, bg_cy = 300;
+        double bg_cx = ScreenSize::w / 2, bg_cy = ScreenSize::h / 2;
         ScreenTweens() {
-            zoom_x.set(1); zoom_y.set(1); cx.set(400); cy.set(300);
+            zoom_x.set(1); zoom_y.set(1); cx.set(ScreenSize::w / 2); cy.set(ScreenSize::h / 2);
             bg_zoom_x.set(1); bg_zoom_y.set(1); bg_value.set(1); legacy_brightness.set(100);
             darken.set(1); mul_r.set(255); mul_g.set(255); mul_b.set(255); trail_alpha.set(256);
         }

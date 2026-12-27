@@ -8,6 +8,7 @@
 #include "profile.h"
 #include "program_text.h"
 #include "scene.h"
+#include "screen_size.h"
 #include "script_program.h"
 #include "script_vm.h"
 
@@ -32,8 +33,8 @@ struct AssetRef {
 // The UI only decodes images, draws, and plays the audio commands it is handed.
 class Engine {
 public:
-    static constexpr int ScreenWidth = 800;
-    static constexpr int ScreenHeight = 600;
+    static inline const int& ScreenWidth = ScreenSize::width;
+    static inline const int& ScreenHeight = ScreenSize::height;
 
     Engine();
     ~Engine();

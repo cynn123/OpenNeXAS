@@ -779,8 +779,8 @@ bool ScriptVm::call_builtin_majikoi(const ScriptProgram& prog, uint32_t id, cons
         ScreenView& v = scene_.screen;
         v.zoom_x = I(1) / 100.0;
         v.zoom_y = I(2) / 100.0;
-        v.cx = I(3) == -999999 ? 400 : I(3);
-        v.cy = I(4) == -999999 ? 300 : I(4);
+        v.cx = I(3) == -999999 ? ScreenSize::width / 2 : I(3);
+        v.cy = I(4) == -999999 ? ScreenSize::height / 2 : I(4);
         v.zoom_ms = time_ms(I(0));
         v.zoom_easing = fade_easing(I(0));
         // Dive1 0x5c26d0 always restarts the four counters from their current
@@ -1083,8 +1083,8 @@ bool ScriptVm::call_builtin_majikoi(const ScriptProgram& prog, uint32_t id, cons
         scene_.screen.dx = scene_.screen.dy = 0;
         scene_.screen.scroll_ms = scene_.screen.scroll_easing = 0;
         scene_.screen.zoom_x = scene_.screen.zoom_y = 1;
-        scene_.screen.cx = 400;
-        scene_.screen.cy = 300;
+        scene_.screen.cx = ScreenSize::w / 2;
+        scene_.screen.cy = ScreenSize::h / 2;
         scene_.screen.zoom_ms = scene_.screen.zoom_easing = 0;
         scene_.screen.yaw = scene_.screen.pitch = 0;
         scene_.screen.turn_ms = 0;

@@ -367,6 +367,7 @@ bool Engine::open(const std::string& game_dir, const std::string& save_dir, cons
         if (dive1.empty()) dive1 = sold_dive1;
         if (profile_.is_baldr_sky() && !dive1.empty()) mount_dive1(dive1);
     }
+    ScreenSize::set(profile_.width, profile_.height);
     program_text_ = profile_.generation == Generation::Majikoi && !profile_.exe.empty()
                         ? ProgramText(path_utf8(u8(game_dir) / u8(profile_.exe))) : ProgramText();
     set_latin_font(program_text_.latin());

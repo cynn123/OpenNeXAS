@@ -29,7 +29,7 @@ public partial class MainWindow : Window
                 if (WindowState == WindowState.Normal)
                 {
                     _librarySize = ClientSize;
-                    // Size to the 800x600 game canvas at crisp 1:1 DIPs (keeping it inside the monitor work area)
+                    // Size to the game canvas (800x600, or 1280x720) at crisp 1:1 DIPs (keeping it inside the monitor work area)
                     double w = MainView.ScreenWidth;
                     double h = MainView.ScreenHeight;
                     if (Screens.ScreenFromWindow(this) is { } screen)

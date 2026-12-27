@@ -1,5 +1,7 @@
 #pragma once
 
+#include "screen_size.h"
+
 #include <cstdint>
 #include <deque>
 #include <map>
@@ -410,7 +412,7 @@ struct Turn3d {
 // The whole picture (background, stands, layers): zoom around (cx, cy) (0x0ff), 3D turn (0x101)
 // and offset (0x105); the background alone: zoom (0x0b0). Each with the time of its last change.
 struct ScreenView {
-    double zoom_x = 1, zoom_y = 1, cx = 400, cy = 300;
+    double zoom_x = 1, zoom_y = 1, cx = ScreenSize::w / 2, cy = ScreenSize::h / 2;
     int zoom_ms = 0, zoom_easing = 0;
     // BALDR SKY Steam 0x0ff: every call restarts the four zoom/centre counters
     // from their current values (Dive1 0x5c26d0 -> 0x4550e0/0x432520/0x429f00),
@@ -420,7 +422,7 @@ struct ScreenView {
     int turn_ms = 0;
     double dx = 0, dy = 0;
     int scroll_ms = 0, scroll_easing = 0;
-    double bg_zoom_x = 1, bg_zoom_y = 1, bg_cx = 400, bg_cy = 300; // the background alone (0x0b0)
+    double bg_zoom_x = 1, bg_zoom_y = 1, bg_cx = ScreenSize::w / 2, bg_cy = ScreenSize::h / 2; // the background alone (0x0b0)
     int bg_zoom_ms = 0;
     // 0x0f1 (darken), 0x0f2 (white), 0x0f3 (multiply RGB), 0x0f4 (add RGB) — screen effects.
     double white = 0;
@@ -675,8 +677,8 @@ public:
         int anim_min = 0, anim_max = 0, flags = 0;
         int interval_min = -1, interval_max = -1; // 0x050: frames between sprites
         int interval_serial = 0;
-        int alive[4] = {-100 * 256, -100 * 256, (800 + 100) * 256, (600 + 100) * 256}; // 0x051, 1/256 px
-        int spawn[4] = {0, 0, 800, 600};      // 0x052: x0, y0, x1, y1
+        int alive[4] = {-100 * 256, -100 * 256, (ScreenSize::width + 100) * 256, (ScreenSize::height + 100) * 256}; // 0x051, 1/256 px
+        int spawn[4] = {0, 0, ScreenSize::width, ScreenSize::height};      // 0x052: x0, y0, x1, y1
         int vel_frames = 0, vel_to[4] = {};   // 0x05b: speed min / max, direction min / max (degrees)
         int vel_serial = 0;
         int scale[4] = {0x100, 0x100, 0x100, 0x100}; // 0x05a: % x min / max, y min / max (y < 0: as x)
