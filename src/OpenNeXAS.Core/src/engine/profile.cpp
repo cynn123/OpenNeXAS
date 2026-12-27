@@ -840,6 +840,7 @@ GameProfile GameProfile::detect(const std::string& game_dir,
                                  const std::function<std::optional<std::vector<uint8_t>>(const std::string&)>& read,
                                  const std::vector<std::string>& archives,
                                  const std::string& system_archive) {
+    set_text_encoding(detect_gbk_game(game_dir) ? TextEncoding::Gbk : TextEncoding::ShiftJis);
     GameProfile p;
     p.system_archive = system_archive;
     auto has_archive = [&](const char* name) {
@@ -966,19 +967,22 @@ GameProfile GameProfile::detect(const std::string& game_dir,
 
 static bool is_overlay_archive_stem(const std::string& low) {
     return low == "update" || (low.size() > 6 && low.rfind("update", 0) == 0) ||
+           low == "ck-gal" || (low.size() > 6 && low.rfind("ck-gal", 0) == 0) ||
            low == "classic" || low == "reorder" || low == "reorder2";
 }
 
 static std::optional<std::vector<uint8_t>> read_pac_file(const PacArchive& pac, const std::string& want_lower) {
+    auto match = [&](const std::string& entry, int pass) {
+        return pass == 0 ? entry == want_lower
+                         : (entry.size() > want_lower.size() &&
+                            entry.compare(entry.size() - want_lower.size(), want_lower.size(), want_lower) == 0 &&
+                            (entry[entry.size() - want_lower.size() - 1] == '/' ||
+                             entry[entry.size() - want_lower.size() - 1] == '\\'));
+    };
     for (int pass = 0; pass < 2; ++pass) {
         for (const auto& e : pac.entries()) {
-            std::string entry = lower(sjis_to_utf8(e.name));
-            bool hit = pass == 0 ? entry == want_lower
-                                 : (entry.size() > want_lower.size() &&
-                                    entry.compare(entry.size() - want_lower.size(), want_lower.size(), want_lower) == 0 &&
-                                    (entry[entry.size() - want_lower.size() - 1] == '/' ||
-                                     entry[entry.size() - want_lower.size() - 1] == '\\'));
-            if (hit) return pac.read_entry(e);
+            if (match(lower(sjis_to_utf8_strict(e.name)), pass) || match(lower(gbk_to_utf8(e.name)), pass))
+                return pac.read_entry(e);
         }
     }
     return std::nullopt;
@@ -987,6 +991,7 @@ static std::optional<std::vector<uint8_t>> read_pac_file(const PacArchive& pac, 
 std::vector<GamePart> GameProfile::list_parts(const std::string& game_dir) {
     std::error_code ec;
     if (!fs::is_directory(utf8_path(game_dir), ec)) return {};
+    set_text_encoding(detect_gbk_game(game_dir) ? TextEncoding::Gbk : TextEncoding::ShiftJis);
 
     struct PacItem {
         std::string stem;
@@ -1056,8 +1061,9 @@ std::vector<GamePart> GameProfile::list_parts(const std::string& game_dir) {
 
     std::vector<std::string> arc_names;
     for (const auto& it : all_pacs) arc_names.push_back(it.low);
-    static const char* const kOverlays[] = {"update8", "update7", "update6", "update5", "update4", "update3",
-                                            "update2", "update", "classic", "reorder", "reorder2"};
+    static const char* const kOverlays[] = {"ck-gal8", "ck-gal7", "ck-gal6", "ck-gal5", "ck-gal4", "ck-gal3",
+                                            "ck-gal2", "ck-gal", "update8", "update7", "update6", "update5",
+                                            "update4", "update3", "update2", "update", "classic", "reorder", "reorder2"};
     auto read_all = [&](const std::string& name) -> std::optional<std::vector<uint8_t>> {
         std::string want = lower(name);
         if (!has_table_pac) {

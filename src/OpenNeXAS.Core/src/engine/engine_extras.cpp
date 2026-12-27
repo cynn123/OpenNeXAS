@@ -116,7 +116,8 @@ Json Engine::script_names() const {
     std::set<std::string> seen;
     std::vector<std::string> keys;
     for (const std::string& p : profile_.patch_archives) keys.push_back(lower_ascii(p));
-    for (const char* k : {"update5", "update4", "update3", "update2", "update", "classic", "reorder", "reorder2"})
+    for (const char* k : {"ck-gal5", "ck-gal4", "ck-gal3", "ck-gal2", "ck-gal",
+                          "update5", "update4", "update3", "update2", "update", "classic", "reorder", "reorder2"})
         keys.push_back(k);
     keys.push_back(lower_ascii(profile_.script_archive));
     keys.push_back("script");

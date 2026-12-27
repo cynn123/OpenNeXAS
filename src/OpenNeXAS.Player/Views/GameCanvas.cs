@@ -30,6 +30,8 @@ public sealed class GameCanvas : Control
     // the same half-width Latin come first: "Noto Sans CJK JP" has proportional Latin.
     private const string Fallbacks = "MS Gothic, Hiragino Kaku Gothic ProN, Hiragino Sans, Noto Sans Mono CJK JP, IPAGothic, TakaoGothic, VL Gothic, "
         + "Yu Gothic UI, Noto Sans CJK JP, Noto Sans JP, Droid Sans Fallback, sans-serif";
+    private const string ChineseFallbacks = "SimHei, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, Noto Sans SC, Source Han Sans SC, "
+        + "WenQuanYi Micro Hei, Droid Sans Fallback, " + Fallbacks;
     private FontFamily MessageFont = new(Fallbacks);
 
     // Bundled game fonts. Baldr Sky: System.dat column 13 is the font face ("BaldrSkyCustom") and
@@ -48,13 +50,18 @@ public sealed class GameCanvas : Control
     private const string FolderFontKey = "fonts:OpenNeXAS.GameFolder";
     private FolderFontCollection? _folderFonts;
     private bool _latinFont;
+    private bool _chineseFont;
+
+    private static bool IsChineseFontName(string name) =>
+        name is "黑体" or "宋体" or "楷体" or "仿宋" or "微软雅黑" or "SimHei" or "SimSun" or "Microsoft YaHei";
 
     /// <summary>The config's font type (the core's "font" request); the fallbacks stay behind it.</summary>
     public void SetFont(string name)
     {
-        string family = string.IsNullOrEmpty(name) ? Fallbacks : name + ", " + Fallbacks;
+        string fb = (_chineseFont || IsChineseFontName(name)) ? ChineseFallbacks : Fallbacks;
+        string family = string.IsNullOrEmpty(name) ? fb : name + ", " + fb;
         if (_folderFonts?.Has(name) == true)
-            family = FolderFontKey + "#" + name + ", " + Fallbacks;
+            family = FolderFontKey + "#" + name + ", " + fb;
         MessageFont = new FontFamily(family);
         _glyphs.Clear();
         _outlines.Clear();
@@ -75,6 +82,7 @@ public sealed class GameCanvas : Control
     public void LoadGameFont(string folder)
     {
         _latinFont = false;
+        _chineseFont = false;
         ProgramFont = "";
         RemoveFolderFonts();
         if (_game == null) return;
@@ -83,7 +91,9 @@ public sealed class GameCanvas : Control
             using var doc = JsonDocument.Parse(_game.Call("{\"Op\":\"Profile\"}"));
             var profile = doc.RootElement;
             _latinFont = profile.TryGetProperty("LatinFont", out var latin) && latin.ValueKind == JsonValueKind.True;
+            _chineseFont = profile.TryGetProperty("ChineseFont", out var zh) && zh.ValueKind == JsonValueKind.True;
             ProgramFont = profile.GetProperty("Font").GetString() ?? "";
+            SetFont(_chineseFont ? ProgramFont : "");
             var files = Directory.EnumerateFiles(folder)
                 .Where(f => Path.GetExtension(f).ToLowerInvariant() is ".ttf" or ".otf" or ".ttc").Order().ToList();
             if (ProgramFont.Length > 0 && Path.GetFileName(ProgramFont) == ProgramFont)

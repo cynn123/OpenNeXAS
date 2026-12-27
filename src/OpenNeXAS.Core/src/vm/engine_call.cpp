@@ -160,6 +160,7 @@ Json Engine::call(const Json& r) {
     if (op == "Profile") {
         Json j = profile_.to_json();
         j["LatinFont"] = program_text_.latin();
+        j["ChineseFont"] = text_encoding() == TextEncoding::Gbk;
         return j;
     }
     if (op == "History") return history();

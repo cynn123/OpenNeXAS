@@ -262,11 +262,18 @@ bool Engine::open(const std::string& game_dir, const std::string& save_dir, cons
     close();
     game_dir_ = game_dir;
     save_dir_ = save_dir;
+    set_text_encoding(detect_gbk_game(game_dir) ? TextEncoding::Gbk : TextEncoding::ShiftJis);
 
     std::string sys_arc = GameProfile::resolve_part_archive(game_dir, part);
     if (sys_arc == "__invalid_part__") return false;
 
     std::error_code ec;
+    auto index_entry = [](Archive& arc, PacArchive* pac, const PacEntry& e) {
+        std::string sjis_key = lower_ascii(sjis_to_utf8_strict(e.name));
+        arc.by_name.emplace(sjis_key, Archive::Entry{pac, &e});
+        std::string gbk_key = lower_ascii(gbk_to_utf8(e.name));
+        if (gbk_key != sjis_key) arc.by_name.emplace(std::move(gbk_key), Archive::Entry{pac, &e});
+    };
     auto mount_pac = [&](const fs::path& p) {
         auto pac = PacArchive::open(path_utf8(p));
         if (!pac) {
@@ -276,7 +283,7 @@ bool Engine::open(const std::string& game_dir, const std::string& save_dir, cons
         Archive arc;
         arc.pac = std::move(pac);
         for (const auto& e : arc.pac->entries())
-            arc.by_name.emplace(lower_ascii(sjis_to_utf8(e.name)), Archive::Entry{arc.pac.get(), &e});
+            index_entry(arc, arc.pac.get(), e);
         archives_[lower_ascii(path_utf8(p.stem()))] = std::move(arc);
     };
     // Baldr Sky Dive2 (Steam): Dive1/Visual.pac and Dive1/Voice.pac overlay the root archives.
@@ -300,7 +307,7 @@ bool Engine::open(const std::string& game_dir, const std::string& save_dir, cons
             arc.extra_pacs.push_back(std::move(pac));
             PacArchive* extra = arc.extra_pacs.back().get();
             for (const auto& e : extra->entries())
-                arc.by_name.emplace(lower_ascii(sjis_to_utf8(e.name)), Archive::Entry{extra, &e});
+                index_entry(arc, extra, e);
         }
     };
     fs::path dive1;
@@ -388,8 +395,12 @@ bool Engine::open(const std::string& game_dir, const std::string& save_dir, cons
         if (profile_.is_baldr_sky() && !dive1.empty()) mount_dive1(dive1);
     }
     ScreenSize::set(profile_.width, profile_.height);
-    program_text_ = profile_.generation == Generation::Majikoi && !profile_.exe.empty()
-                        ? ProgramText(path_utf8(u8(game_dir) / u8(profile_.exe))) : ProgramText();
+    if (profile_.generation == Generation::Majikoi && !profile_.exe.empty())
+        program_text_ = ProgramText(path_utf8(u8(game_dir) / u8(profile_.exe)));
+    else if (profile_.generation == Generation::Aozora)
+        program_text_ = ProgramText::for_aozora(game_dir, text_encoding() == TextEncoding::Gbk);
+    else
+        program_text_ = ProgramText();
     set_latin_font(program_text_.latin());
     // Parfait 0x40 (64), Aozora 0x41a890:2163 (100), Majikoi (200).
     SceneState::HistoryLimit = profile_.rules.history_limit;
@@ -552,12 +563,14 @@ std::optional<std::vector<uint8_t>> Engine::read_any(const std::string& name) co
             }
         }
     } else {
-        // Parfait.exe 0x418820: Update -> Classic -> Reorder -> Reorder2; Aozora 0x418830: Update5..Update.
+        // Parfait.exe 0x418820: Update -> Classic -> Reorder -> Reorder2; Aozora 0x418830: Update5..Update (CK-GAL5..CK-GAL for CN patch).
         static const char* const kParfaitOverlays[] = {"update", "classic", "reorder", "reorder2"};
-        static const char* const kDefaultOverlays[] = {"update5", "update4", "update3", "update2", "update", "classic", "reorder", "reorder2"};
+        static const char* const kDefaultOverlays[] = {"ck-gal5", "ck-gal4", "ck-gal3", "ck-gal2", "ck-gal",
+                                                       "update5", "update4", "update3", "update2", "update",
+                                                       "classic", "reorder", "reorder2"};
         const bool pf = profile_.generation == Generation::Parfait || archives_.count("table") > 0;
         const char* const* list = pf ? kParfaitOverlays : kDefaultOverlays;
-        size_t count = pf ? 4 : 8;
+        size_t count = pf ? std::size(kParfaitOverlays) : std::size(kDefaultOverlays);
         for (size_t i = 0; i < count; ++i) {
             auto it = archives_.find(list[i]);
             if (it != archives_.end()) {
@@ -594,12 +607,14 @@ AssetRef Engine::find(const std::string& name, std::initializer_list<const char*
             if (arc != archives_.end() && has_key(arc->second)) return {p, name};
         }
     } else {
-        // Parfait.exe 0x418820: Update -> Classic -> Reorder -> Reorder2; Aozora 0x418830: Update5..Update.
+        // Parfait.exe 0x418820: Update -> Classic -> Reorder -> Reorder2; Aozora 0x418830: Update5..Update (CK-GAL5..CK-GAL for CN patch).
         static const char* const kParfaitOverlays[] = {"Update", "Classic", "Reorder", "Reorder2"};
-        static const char* const kDefaultOverlays[] = {"Update5", "Update4", "Update3", "Update2", "Update", "Classic", "Reorder", "Reorder2"};
+        static const char* const kDefaultOverlays[] = {"CK-GAL5", "CK-GAL4", "CK-GAL3", "CK-GAL2", "CK-GAL",
+                                                       "Update5", "Update4", "Update3", "Update2", "Update",
+                                                       "Classic", "Reorder", "Reorder2"};
         const bool pf = profile_.generation == Generation::Parfait || archives_.count("table") > 0;
         const char* const* list = pf ? kParfaitOverlays : kDefaultOverlays;
-        size_t count = pf ? 4 : 8;
+        size_t count = pf ? std::size(kParfaitOverlays) : std::size(kDefaultOverlays);
         for (size_t i = 0; i < count; ++i) {
             auto arc = archives_.find(lower_ascii(list[i]));
             if (arc != archives_.end() && has_key(arc->second)) return {list[i], name};

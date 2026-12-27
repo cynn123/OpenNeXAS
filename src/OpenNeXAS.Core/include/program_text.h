@@ -13,6 +13,9 @@ public:
     ProgramText() = default;
     // path: the .exe System.dat names.
     explicit ProgramText(const std::string& path);
+    // Load translated UI messages for Aozora (e.g. CK-GAL Simplified Chinese patch), either from a patched
+    // Aozora .exe in game_dir or from the built-in Chinese fallback table when gbk_fallback is true.
+    static ProgramText for_aozora(const std::string& game_dir, bool gbk_fallback);
 
     // The program's text for a Japanese one; the Japanese one itself when the program is not translated.
     const std::string& get(const std::string& japanese) const;

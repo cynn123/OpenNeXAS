@@ -22,7 +22,7 @@ namespace {
 namespace fs = std::filesystem;
 
 // Bump when what the check looks at changes, so saved results are made again.
-constexpr int CheckVersion = 6;
+constexpr int CheckVersion = 7;
 
 std::string lower(std::string s) {
     for (char& c : s)
@@ -166,6 +166,7 @@ std::string support_check_key(const std::string& game_dir, const std::string& pa
 
 Json check_support(const std::string& game_dir, const std::atomic<bool>* cancel, const std::string& part) {
     auto cancelled = [&] { return cancel && cancel->load(); };
+    set_text_encoding(detect_gbk_game(game_dir) ? TextEncoding::Gbk : TextEncoding::ShiftJis);
     std::string sys_arc = GameProfile::resolve_part_archive(game_dir, part);
     if (sys_arc == "__invalid_part__") return Json();
 
@@ -177,18 +178,30 @@ Json check_support(const std::string& game_dir, const std::atomic<bool>* cancel,
     }
     auto find_in = [&](const std::string& name, const std::vector<std::string>& order) -> std::optional<std::vector<uint8_t>> {
         std::string want = lower(name);
+        auto match_entry = [&](const PacEntry& entry) {
+            return lower(sjis_to_utf8_strict(entry.name)) == want || lower(gbk_to_utf8(entry.name)) == want;
+        };
         if (!order.empty()) {
             for (const auto& arc_name : order) {
                 auto it = archives.find(lower(arc_name));
                 if (it == archives.end()) continue;
                 for (const auto& entry : it->second->entries())
-                    if (lower(sjis_to_utf8(entry.name)) == want) return it->second->read_entry(entry);
+                    if (match_entry(entry)) return it->second->read_entry(entry);
             }
             return std::nullopt;
         }
+        static const char* const kOverlays[] = {"ck-gal5", "ck-gal4", "ck-gal3", "ck-gal2", "ck-gal",
+                                                "update5", "update4", "update3", "update2", "update",
+                                                "classic", "reorder", "reorder2"};
+        for (const char* ov : kOverlays) {
+            auto it = archives.find(ov);
+            if (it == archives.end()) continue;
+            for (const auto& entry : it->second->entries())
+                if (match_entry(entry)) return it->second->read_entry(entry);
+        }
         for (const auto& [_, pac] : archives)
             for (const auto& entry : pac->entries())
-                if (lower(sjis_to_utf8(entry.name)) == want) return pac->read_entry(entry);
+                if (match_entry(entry)) return pac->read_entry(entry);
         return std::nullopt;
     };
     std::vector<std::string> names;

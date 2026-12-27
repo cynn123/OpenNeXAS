@@ -741,7 +741,7 @@ void aozora_draw_event_chip(Game& g, DrawList& list, int event_id, double cx, do
         Json info = g.engine().event_info(ch.event_id);
         std::string title = info["Name"].as_string();
         int kind_id = info["Kind"].as_int(-1);
-        std::string kind = (kind_id >= 0 && kind_id < 7 ? kinds[kind_id] : "") + info["Type"].as_string();
+        std::string kind = (kind_id >= 0 && kind_id < 7 ? g.program_text(kinds[kind_id]) : std::string()) + info["Type"].as_string();
         uint32_t kind_rgb = kind_id >= 0 && kind_id < 7 ? colours[kind_id] : 0xffffff;
         std::string text1 = info["Text"].as_string(), text2 = info["Text2"].as_string();
         double w = 340, h = 60, h1 = 0, h2 = 0;

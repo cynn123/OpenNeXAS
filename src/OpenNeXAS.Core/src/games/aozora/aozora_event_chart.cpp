@@ -222,7 +222,7 @@ private:
         p.node = hit;
         p.title = info["Name"].as_string();
         int kind = info["Kind"].as_int(-1);
-        p.kind = (kind >= 0 && kind < 7 ? kinds[kind] : "") + info["Type"].as_string();
+        p.kind = (kind >= 0 && kind < 7 ? game_.program_text(kinds[kind]) : std::string()) + info["Type"].as_string();
         p.kind_rgb = kind >= 0 && kind < 7 ? colours[kind] : 0xffffff;
         p.text1 = info["Text"].as_string(), p.text2 = info["Text2"].as_string();
         TextStyle st = ao_style(s, 0x400, 0xffffff, p.w);

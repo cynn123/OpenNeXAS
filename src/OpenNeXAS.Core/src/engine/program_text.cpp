@@ -4,6 +4,7 @@
 #include "text.h"
 
 #include <algorithm>
+#include <filesystem>
 
 namespace nexas {
 
@@ -35,6 +36,56 @@ static const struct {
     {0x5544cc, "【選択肢】@n"}, {0x5544dc, "＞"},
 };
 
+// EXE Aozora.exe (built 2006, timestamp 0x449f429a): UI texts translated in CK-GAL Simplified Chinese patch (青空.exe).
+static const struct {
+    uint32_t address;
+    const char* japanese;
+    const char* chinese_fallback;
+} kAozoraTexts[] = {
+    {0x4808d4, "バッドエンディング", "ＢＡＤ　ＥＤＩＮＧ"},
+    {0x4808e8, "エキストライベント", "附加事件"},
+    {0x4808e8, "特別イベント", "附加事件"},
+    {0x4808fc, "グランドエンディング", "ＧＯＯＤ　ＥＤＩＮＧ"},
+    {0x480914, "エピローグ", "结局"},
+    {0x480920, "キャラルートイベント", "角色线事件"},
+    {0x480938, "条件付き強制イベント", "带条件的强制事件"},
+    {0x480950, "強制イベント", "强制事件"},
+    {0x480960, "重要イベント", "重要事件"},
+    {0x480970, "通常イベント", "通常事件"},
+    {0x480c08, "一度も見たことがないシーンです", "未曾出现过的场景"},
+    {0x480c28, "一度も聞いたことがない曲です", "未曾出现过的曲子"},
+    {0x480c48, "一度も見たことがないＣＧです", "未曾出现过的ＣＧ"},
+    {0x480d6c, "AUTO %d番をロードしました", "AUTO %d号存档读取完毕"},
+    {0x480d88, "%d番をロードしました", "%d号存档读取完毕"},
+    {0x480da0, "次の選択肢まで進みました", "快进到下一个选择肢"},
+    {0x480dbc, "未読文で停止しました", "遇到未读文本停止快进"},
+    {0x480dd4, "強制的に停止しました", "强制停止"},
+    {0x480dec, "一つ前の選択肢に戻りました", "回到前一个选择肢"},
+    {0x480e08, "%d番にセーブしました", "%d号存档储存完毕"},
+    {0x480e28, "に保存しました", "保存完毕"},
+    {0x480f74, "クリアしないと使用できません", "没有通关是无法使用的喔～"},
+    {0x4811a4, "オートセーブ専用です", "自动存档专用"},
+    {0x4811bc, "AUTO %d番にはセーブされていません", "AUTO %d号没有存档数据"},
+    {0x4811e0, "%d番にはセーブされていません", "%d号没有存档数据"},
+    {0x481200, "これ以上スクロールできません", "无法继续向上（下）滚动"},
+    {0x481220, "ｲﾍﾞﾝﾄﾓｰﾄﾞでは使用できません", "事件模式中不能使用此功能"},
+    {0x48123c, "回想モードでは使用できません", "回想模式不能使用"},
+    {0x48125c, "未読文はスキップできません", "不能快进未读文本"},
+    {0x481278, "選択肢では使用できません", "选择肢处不能使用"},
+    {0x481294, "バックログが存在しません", "备份记录不存在"},
+    {0x4812b0, "これ以上戻れません", "无法返回"},
+    {0x4812c4, "ボイスがありません", "没有音声"},
+    {0x48244c, "】", "】"},
+    {0x482450, "【", "【"},
+    {0x482454, "オートセーブしました", "自动存档完毕"},
+    {0x482500, "ゲームを終了しますか？", "确定要结束游戏吗？"},
+    {0x4825c8, "※Ａボタンでセーブ@n　Ｂボタンでロード", "※Ａ键存档@n　Ｂ键读档"},
+    {0x4825f0, "※左クリックでセーブ@n　右クリックでロード", "※单击滑鼠左键保存@n　单击滑鼠右键读取"},
+    {0x48261c, "<<　ＮＯ　ＤＡＴＡ　>>", "<<　ＮＯ　ＤＡＴＡ　>>"},
+    {0x482728, "＞", "＞"},
+    {0x48272c, "【選択肢】@n", "【选择肢】@n"},
+};
+
 ProgramText::ProgramText(const std::string& path) {
     const ExeImage exe(path);
     if (exe.built() != 0x4a82609f) return;
@@ -50,8 +101,56 @@ ProgramText::ProgramText(const std::string& path) {
             const auto c = static_cast<unsigned char>(ch);
             return (c >= 0x20 && c < 0x7f) || (c >= 0xa1 && c <= 0xdf);
         });
-        if (translated) texts_[t.japanese] = sjis_to_utf8(text);
+        if (translated) texts_[t.japanese] = sjis_to_utf8_strict(text);
     }
+}
+
+ProgramText ProgramText::for_aozora(const std::string& game_dir, bool gbk_fallback) {
+    ProgramText pt;
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    auto u8_dir =
+#if defined(__cpp_char8_t)
+        fs::path(std::u8string(game_dir.begin(), game_dir.end()));
+#else
+        fs::u8path(game_dir);
+#endif
+    bool loaded_from_exe = false;
+    for (const auto& entry : fs::directory_iterator(u8_dir, ec)) {
+        if (!entry.is_regular_file(ec)) continue;
+        std::string ext;
+#if defined(__cpp_char8_t)
+        auto s = entry.path().extension().u8string();
+        ext.assign(s.begin(), s.end());
+#else
+        ext = entry.path().extension().u8string();
+#endif
+        for (char& c : ext)
+            if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+        if (ext != ".exe") continue;
+        std::string full;
+#if defined(__cpp_char8_t)
+        auto fp = entry.path().u8string();
+        full.assign(fp.begin(), fp.end());
+#else
+        full = entry.path().u8string();
+#endif
+        const ExeImage exe(full);
+        if (exe.built() != 0x449f429au) continue;
+        const uint8_t* charset = exe.at(0x403a39);
+        if (!charset || *charset != 0x86u) continue;
+        for (const auto& t : kAozoraTexts) {
+            const std::string raw = exe.string_at(t.address);
+            if (!raw.empty()) pt.texts_[t.japanese] = gbk_to_utf8(raw);
+        }
+        loaded_from_exe = true;
+        break;
+    }
+    if (!loaded_from_exe && gbk_fallback) {
+        for (const auto& t : kAozoraTexts)
+            pt.texts_[t.japanese] = t.chinese_fallback;
+    }
+    return pt;
 }
 
 const std::string& ProgramText::get(const std::string& japanese) const {
