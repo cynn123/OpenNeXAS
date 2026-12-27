@@ -223,6 +223,8 @@ public:
     bool bgm_playing() { return audio_.is_playing("bgm"); }
     // The sound object's +0x88: how often the BGM reached its end (0x52684d); -1 when none plays.
     int bgm_loops() { return audio_.loops("bgm"); }
+    int bgm_position_ms() { return audio_.position_ms("bgm"); }
+    int bgm_length_ms() { return audio_.length_ms("bgm"); }
     void show_help(const std::string& text, double x, double y, bool anchored = false);
     void hide_help();
     void status(const std::string& text);

@@ -23,6 +23,8 @@ public:
     virtual int read(float* out, int count) = 0;
     virtual void rewind() = 0;
     virtual void seek_sample(int64_t sample) = 0;
+    // Its length in sample frames.
+    virtual int64_t length() = 0;
 };
 
 class VorbisSource : public Source {
@@ -46,6 +48,7 @@ public:
         if (sample <= 0 || !stb_vorbis_seek(vorbis_, static_cast<unsigned int>(sample)))
             stb_vorbis_seek_start(vorbis_);
     }
+    int64_t length() override { return stb_vorbis_stream_length_in_samples(vorbis_); }
 
 private:
     std::vector<uint8_t> data_;
@@ -146,6 +149,10 @@ public:
         size_t bytes_per_frame = static_cast<size_t>(channels_) * static_cast<size_t>(bits_ / 8);
         size_t off = static_cast<size_t>(s) * bytes_per_frame;
         pos_ = (off < end_ - start_) ? (start_ + off) : start_;
+    }
+    int64_t length() override {
+        if (!decoded_.empty()) return static_cast<int64_t>(decoded_.size()) / channels_;
+        return static_cast<int64_t>(end_ - start_) / (channels_ * (bits_ / 8));
     }
 
 private:
@@ -308,6 +315,7 @@ public:
     int loops() const { return loops_; }
     // Source frames played, as ms of the source (the voice position 0x43bef0 compares).
     int position_ms() const { return static_cast<int>(played_ * 1000.0 / std::max(1, source_->sample_rate())); }
+    int length_ms() { return static_cast<int>(source_->length() * 1000.0 / std::max(1, source_->sample_rate())); }
 
     void fade_out(int ms) {
         gain_target_ = 0;
@@ -471,6 +479,12 @@ int AudioMixer::position_ms(const std::string& channel) const {
     std::lock_guard<std::mutex> g(lock_);
     auto it = tracks_.find(channel);
     return it == tracks_.end() ? -1 : it->second->position_ms();
+}
+
+int AudioMixer::length_ms(const std::string& channel) const {
+    std::lock_guard<std::mutex> g(lock_);
+    auto it = tracks_.find(channel);
+    return it == tracks_.end() ? -1 : it->second->length_ms();
 }
 
 int AudioMixer::loops(const std::string& channel) const {

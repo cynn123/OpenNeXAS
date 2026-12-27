@@ -1,5 +1,6 @@
 // Majikoi extras screen (CExtraMode 0x488870: CG, music, replay, event).
 #include "game.h"
+#include "parfait_remake.h"
 #include "ui/ui_shared.h"
 #include "opcodes.h"
 #include "text.h"
@@ -73,6 +74,8 @@ constexpr int Modes = 4; // CG, music, 回想, event; the character mode (0x1000
 
 // The first row shown in each mode, kept between openings ([0x632830] + 4 × mode).
 int g_scroll[Modes] = {0, 0, 0, 0};
+// Parfait Remake: the tab shown in each mode, one for each heroine.
+int g_tab[Modes] = {0, 0, 0, 0};
 // The play list (list 0x64b7a0): the entries marked with a middle click, in order, and its mode.
 std::vector<int> g_list;
 int g_list_mode = -1;
@@ -122,6 +125,9 @@ public:
             for (const auto& r : replay_table) replay_.push_back(r.empty() ? -1 : r[0]);
         }
         for (const auto& r : e.int_table("EventMode.dat")) event_.push_back(r.empty() ? -1 : r[0]);
+        entry_tabs_[0] = e.extras_tabs("CGMode.dat");
+        entry_tabs_[2] = e.extras_tabs("ReplayMode.dat");
+        entry_tabs_[3] = e.extras_tabs("EventMode.dat");
         for (int k = 0; k < 6; ++k) sound_buttons_[k] = ExeButton::of(game_.button_def(49 + k));
         for (int k = 0; k < Modes; ++k) mode_buttons_[k] = ExeButton::of(game_.button_def(60 + k));
         for (int k = 0; k < 5; ++k) show_buttons_[k] = ExeButton::of(game_.button_def(55 + k));
@@ -155,7 +161,18 @@ private:
         int pan = 0, phase = 0;  // CG / 回想: the thumbnail's pan (64 frames a side, 4 sides)
     };
 
+    // The mode bar's frame. Parfait Remake's is empty: its buttons alone, as high as the title.
+    bool mode_bar_rect(double& x0, double& y0, double& x1, double& y1) const;
     int count() const;
+    // Parfait Remake's tabs on the left: how many this mode has, where one is, and the entries on the one shown.
+    int tab_count() const;
+    double tab_y(int tab) const;
+    int tab_at(double x, double y) const;
+    void draw_tabs(DrawList& list, double alpha);
+    void draw_track(DrawList& list, double x, double y, double alpha); // its sound bar's title, gauge and time
+    int track_length_ = 0, track_bgm_ = -1;
+    std::vector<int> entry_tabs_[Modes], shown_;
+    int hovered_tab_ = -1;
     // The items of the page at the scroll position, fading in (0x48b360).
     void build();
     void step(int64_t frame);
@@ -278,7 +295,88 @@ private:
     void draw_panel(DrawList& list, const EventPanel& panel);
 };
 
+bool ExtrasScreen::mode_bar_rect(double& x0, double& y0, double& x1, double& y1) const {
+    if (game_.profile().is_parfait_remake()) {
+        x0 = y0 = x1 = 0, y1 = 36;
+        return true;
+    }
+    return game_.frame_rect(game_.interface_frame(game_.profile().ui_number(195, 41)), x0, y0, x1, y1);
+}
+
+int ExtrasScreen::tab_count() const {
+    static const int columns[Modes] = {563, 0, 564, 565};
+    const GameProfile& p = game_.profile();
+    return p.is_parfait_remake() && mode_ != 1 ? p.number(kParfaitRemakeSystemColumns + columns[mode_], 0) : 0;
+}
+
+double ExtrasScreen::tab_y(int tab) const {
+    const GameProfile& p = game_.profile();
+    const int first = kParfaitRemakeSystemColumns + (mode_ == 0 ? 580 : mode_ == 2 ? 599 : 612);
+    return p.number(first, 0) + p.number(first + 1, 0) + tab * p.number(first + 2, 0);
+}
+
+int ExtrasScreen::tab_at(double x, double y) const {
+    double x0, y0, x1, y1;
+    for (int k = 0; k < tab_count(); ++k)
+        if (game_.spm_rect("ExtraModeTabButton.spm", game_.spm_frame("ExtraModeTabButton.spm", (mode_ == 0 ? 0 : mode_ == 2 ? 6 : 13) + k), x0, y0, x1, y1) &&
+            x1 - x0 > 10 && x >= x0 && x < x1 && y >= tab_y(k) + y0 && y < tab_y(k) + y1)
+            return k;
+    return -1;
+}
+
+void ExtrasScreen::draw_tabs(DrawList& list, double alpha) {
+    for (int k = 0; k < tab_count(); ++k) {
+        const std::string spm = k == extras::g_tab[mode_] ? "ExtraModeTabSelectButton.spm" : "ExtraModeTabButton.spm";
+        const int frame = game_.spm_frame(spm, (mode_ == 0 ? 0 : mode_ == 2 ? 6 : 13) + k);
+        double x0, y0, x1, y1;
+        if (!game_.spm_rect(spm, frame, x0, y0, x1, y1) || x1 - x0 <= 10) continue; // 回想's only tab has no picture
+        const double y = tab_y(k);
+        game_.draw_spm(list, spm, frame, 0, y, alpha);
+        if (k == hovered_tab_ && k != extras::g_tab[mode_]) game_.draw_spm(list, spm, frame, 0, y, alpha, 0x2000, 0x202020);
+    }
+}
+
+// CSoundBar 0x635be0, the bar at (x, y): the track's title at (5, 12), the gauge as far as it has got, and
+// "mm:ss/mm:ss" from (columns 412, 413) on, 414 / 415 apart.
+void ExtrasScreen::draw_track(DrawList& list, double x, double y, double alpha) {
+    if (playing_bgm_ < 0 || !game_.bgm_playing()) {
+        track_bgm_ = -1;
+        return;
+    }
+    if (track_bgm_ != playing_bgm_) track_bgm_ = playing_bgm_, track_length_ = game_.bgm_length_ms();
+    const GameProfile& p = game_.profile();
+    auto column = [&](int c) { return p.number(kParfaitRemakeSystemColumns + c, 0); };
+    game_.draw_spm(list, "BGMTitle.spm", game_.spm_frame("BGMTitle.spm", playing_bgm_), x + 5, y + 12, alpha);
+    if (track_length_ <= 0) return;
+    const int position = std::max(0, game_.bgm_position_ms()) % track_length_;
+    const int gauge = game_.interface_frame(column(398));
+    double x0, y0, x1, y1;
+    if (game_.frame_rect(gauge, x0, y0, x1, y1)) {
+        const size_t first = list.items.size();
+        game_.draw_frame(list, gauge, x, y, alpha);
+        for (size_t k = first; k < list.items.size(); ++k) {
+            list.items[k].clip_x = static_cast<float>(x + x0), list.items[k].clip_y = static_cast<float>(y + y0);
+            list.items[k].clip_w = static_cast<float>(std::max(0.01, (x1 - x0) * position / track_length_));
+            list.items[k].clip_h = static_cast<float>(y1 - y0);
+        }
+    }
+    double at = x + column(412);
+    auto put = [&](int digit, int step) {
+        game_.draw_frame(list, game_.interface_frame(column(400 + digit)), at, y + column(413), alpha);
+        at += step;
+    };
+    const int step = column(414), slash = column(415);
+    auto time = [&](int ms, int last_step) {
+        const int s = ms / 1000;
+        put(s / 600 % 10, step), put(s / 60 % 10, step), put(10, step), put(s % 60 / 10, step), put(s % 10, last_step);
+    };
+    time(position, slash);
+    put(11, slash);
+    time(track_length_, step);
+}
+
 int ExtrasScreen::count() const {
+    if (!entry_tabs_[mode_].empty()) return static_cast<int>(shown_.size());
     switch (mode_) {
     case 0: return static_cast<int>(cg_.size());
     case 1: return static_cast<int>(music_.size());
@@ -291,6 +389,9 @@ void ExtrasScreen::build() {
     const GameProfile& p = game_.profile();
     Engine& e = game_.engine();
     extras::Page pg = extras::page_of(p, mode_);
+    shown_.clear();
+    for (int i = 0; i < static_cast<int>(entry_tabs_[mode_].size()); ++i)
+        if (entry_tabs_[mode_][i] == extras::g_tab[mode_]) shown_.push_back(i);
     int total_rows = (count() + pg.cols - 1) / pg.cols;
     int& scroll = extras::g_scroll[mode_];
     scroll = std::clamp(scroll, 0, std::max(0, total_rows - pg.rows));
@@ -315,6 +416,7 @@ void ExtrasScreen::build() {
         it.entry = scroll * pg.cols + i;
         it.pan = pg.cols * pg.rows - i; // +0x2c8 starts at cols × rows - the cell (0x487af6)
         if (it.entry >= count()) continue;
+        if (!entry_tabs_[mode_].empty()) it.entry = shown_[it.entry];
         it.valid = true;
         // S 0x4ee242 / A-1 0x506d79: an entry's low 16 bits are the Visual row; CgHidden keeps the picture
         // out of the thumbnail (it still counts and shows in the viewer, 0x5379bb). With only such ones
@@ -344,6 +446,7 @@ void ExtrasScreen::build() {
             if (s >= 0 && s < static_cast<int>(scene_.size()) && e.global_list(0x166, s)) {
                 for (int v : scene_[s]) if (v >= 0) ++it.total, it.visuals.push_back(v);
             }
+            it.thumbs = it.visuals;
             it.seen = !it.visuals.empty();
             break;
         }
@@ -597,12 +700,17 @@ void ExtrasScreen::draw_page(DrawList& list, int64_t frame) {
     } else {
         auto bg = e.background(p.ui_number(264 + mode_, 0), ImageEffect{});
         if (bg.image.valid()) game_.draw_texture(list, {bg.image.archive, bg.image.file, false, {}}, 0, 0, W, H);
+        // 回想's differs from the music mode's only by the title laid over it.
+        int pw = 0, ph = 0;
+        if (p.is_parfait_remake() && bg.patch.valid() && e.size_of(bg.patch, pw, ph))
+            game_.draw_texture(list, {bg.patch.archive, bg.patch.file, false, {}}, bg.patch_x, bg.patch_y, pw, ph);
     }
     if (hide_) return;
     double c = page_c(frame);
     int a = static_cast<int>(std::clamp<int64_t>((frame - built_frame_) * 256 / FadeFrames(), 0, 256));
     if (leaving_) a = static_cast<int>(256 * std::clamp<int64_t>(FadeFrames() - (frame - leaving_->start), 0, FadeFrames()) / FadeFrames());
 
+    if (tab_count() > 0) draw_tabs(list, a / 256.0);
     extras::Page pg = extras::page_of(p, mode_);
     for (int i = 0; i < static_cast<int>(items_.size()); ++i)
         draw_item(list, items_[i], pg.x + (i % pg.cols) * pg.dx, pg.y + (i / pg.cols) * pg.dy, a);
@@ -671,12 +779,13 @@ void ExtrasScreen::draw_bars(DrawList& list, int64_t frame) {
     // tab shows `on` while its mode may be opened ([0x57ee4c] + 4k = 1).
     int mbar = game_.interface_frame(p.ui_number(195, 41));
     double bx0, by0, bx1, by1;
-    if (game_.frame_rect(mbar, bx0, by0, bx1, by1)) {
+    if (mode_bar_rect(bx0, by0, bx1, by1)) {
         double mx = p.ui_number(196, 448), my = (by1 - by0) * c - (by1 - by0);
         game_.draw_frame(list, mbar, mx, my, c);
         for (int k = 0; k < Modes; ++k) {
             Json d = game_.button_def(60 + k);
-            if (!d.is_null()) mode_buttons_[k].draw(game_, list, mx + d["X"].as_double(), my + d["Y"].as_double(), (allowed_ >> k & 1) != 0, static_cast<int>(256 * c));
+            if (!d.is_null()) mode_buttons_[k].draw(game_, list, mx + d["X"].as_double(), my + d["Y"].as_double(),
+                                                    p.is_parfait_remake() ? k == mode_ : (allowed_ >> k & 1) != 0, static_cast<int>(256 * c));
         }
     } else if (!p.is_majikoi_family()) {
         if (game_.engine().load_spm("ExtraModeBarButton.ani")) {
@@ -710,6 +819,7 @@ void ExtrasScreen::draw_bars(DrawList& list, int64_t frame) {
             Json d = game_.button_def(49 + k);
             if (!d.is_null()) sound_buttons_[k].draw(game_, list, sx + d["X"].as_double(), sy + d["Y"].as_double(), true, static_cast<int>(256 * c));
         }
+        if (p.is_parfait_remake()) draw_track(list, sx, sy, c);
     } else if (!p.is_majikoi_family()) {
         // Aozora: SoundBar.png + SoundBarButton.ani (0=<<, 1=>, 2=>>, 3=■, 4=BACK -> sound_buttons_[1..5]).
         // Parfait: SoundBar.bmp + SoundBar-msk.fil (280x32 with all 5 ornate buttons baked in).
@@ -862,8 +972,8 @@ int ExtrasScreen::item_at(double px, double py) {
 std::string ExtrasScreen::help_at(double x, double y) {
     const GameProfile& p = game_.profile();
     double c = bar_c(game_.now() * 60 / 1000), bx0, by0, bx1, by1;
-    int mbar = game_.interface_frame(p.ui_number(195, 41)), sbar = game_.interface_frame(p.ui_number(197, 39));
-    if (game_.frame_rect(mbar, bx0, by0, bx1, by1)) {
+    int sbar = game_.interface_frame(p.ui_number(197, 39));
+    if (mode_bar_rect(bx0, by0, bx1, by1)) {
         double mx = p.ui_number(196, 448), my = (by1 - by0) * c - (by1 - by0);
         for (int k = 0; k < Modes; ++k) {
             Json d = game_.button_def(60 + k);
@@ -922,6 +1032,10 @@ void ExtrasScreen::pointer(int type, double x, double y, int button) {
         int hit = hide_ ? -1 : item_at(x, y);
         hover_panel(hit);
         for (int i = 0; i < static_cast<int>(items_.size()); ++i) items_[i].hovered = i == hit;
+        if (const int tab = hide_ ? -1 : tab_at(x, y); tab != hovered_tab_) {
+            hovered_tab_ = tab;
+            if (tab >= 0) game_.play_system_se(0);
+        }
         game_.show_help(help_at(x, y), x, y);
         return;
     }
@@ -987,6 +1101,15 @@ void ExtrasScreen::pointer(int type, double x, double y, int button) {
                 return;
             }
         }
+    }
+    if (const int tab = tab_at(x, y); tab >= 0 && button == 0) {
+        game_.play_system_se(1);
+        if (tab == extras::g_tab[mode_]) return;
+        extras::g_tab[mode_] = tab;
+        extras::g_scroll[mode_] = 0;
+        built_scroll_ = -1;
+        build();
+        return;
     }
     int hit = item_at(x, y);
     if (hit < 0) return;

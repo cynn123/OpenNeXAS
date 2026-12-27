@@ -200,6 +200,16 @@ AssetRef Engine::menu_wallpaper(int row) {
     return find(wallpapers_->get_str(row, 0), {"System"});
 }
 
+std::vector<int> Engine::extras_tabs(const std::string& table) const {
+    std::vector<int> tabs;
+    if (!profile_.is_parfait_remake()) return tabs;
+    const AssetRef ref = find(table, {"Config"});
+    const auto data = ref.valid() ? read_file(ref.archive, ref.file) : std::nullopt;
+    const auto rows = data ? DatTable::parse(data->data(), data->size()) : nullptr;
+    for (int r = 0; rows && r < rows->count(); ++r) tabs.push_back(rows->get_int(r, 0));
+    return tabs;
+}
+
 Json Engine::visual_images(int row) { return background_json(row, ImageEffect{}); }
 
 // Thumbnail.pac holds T_<Visual file> for Majikoi/Aozora and Thum_%03d.bmp (by VisualInfo row)
@@ -215,6 +225,7 @@ Json Engine::visual_thumbnail(int row) const {
     std::string name = raw;
     if (auto dot = name.rfind('.'); dot != std::string::npos) name = name.substr(0, dot);
     if (AssetRef ref = find("T_" + name + ".bmp", {"Thumbnail"}); ref.valid()) return asset_json(ref);
+    if (AssetRef ref = find("T_" + name + ".png", {"Thumbnail"}); ref.valid()) return asset_json(ref);
     if (!raw.empty()) {
         if (AssetRef ref = find(raw, {"Visual", "Bg"}); ref.valid()) return asset_json(ref);
         if (AssetRef ref = find(name + ".bmp", {"Visual", "Bg"}); ref.valid()) return asset_json(ref);
@@ -294,7 +305,10 @@ void Engine::set_unlock_all(bool on) {
         for (int f = 768; f <= 897; ++f) vm_->unlock_flags[f] = 1;
         break;
     case Generation::MajikoiA:
-        if (profile_.is_parfait_remake()) break; // its flags are not read yet
+        if (profile_.is_parfait_remake()) {
+            vm_->unlock_flags[19] = 1; // the prologue seen: the title asks where to start
+            break;
+        }
         // DATA System.bin / Script1..5.pac: 0 (OP/common), 7 (boot counter), 8/10/12/14/16 (A-1..A-5 route/clear bitmasks),
         // 768..999 (exit-skit & tutorial gallery flags in System.bin #32/#1). Leave ButtonEx (2, 4), 6, and tutorial cursors (9,11,13,15,17) untouched.
         vm_->unlock_flags[0] = 1;

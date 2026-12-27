@@ -9,12 +9,13 @@ namespace {
 enum InterfaceFile {
     MessageWindow, MessageIcon, TimeGauge, CheckWindow, MessageBox, BackLog, ScrollBar, ControlBar, SystemBar,
     SpeedControlBar, QuickConfigBar, ExtraModeBar, SoundBar, SlideshowBar, TabBar, Save, NewIcon, TitleBar, SelectMenu,
-    HelpChip, MouseCursor, Config, Slider, ExtraMode, PlayList, Loading, ExtraModeControlBar, InterfaceFiles, Plain = -1
+    HelpChip, MouseCursor, Config, Slider, ExtraMode, PlayList, Loading, ExtraModeControlBar,
+    ExtraModeButton, InterfaceFiles, Plain = -1
 };
 constexpr const char* kInterfaceFiles[InterfaceFiles] = {
     "MessageWindow", "MessageIcon", "TimeGauge", "CheckWindow", "MessageBox", "BackLog", "ScrollBar", "ControlBar", "SystemBar",
     "SpeedControlBar", "QuickConfigBar", "ExtraModeBar", "SoundBar", "SlideshowBar", "TabBar", "Save", "NewIcon", "TitleBar", "SelectMenu",
-    "HelpChip", "MouseCursor", "Config", "Slider", "ExtraMode", "PlayList", "Loading", "ExtraModeControlBar"};
+    "HelpChip", "MouseCursor", "Config", "Slider", "ExtraMode", "PlayList", "Loading", "ExtraModeControlBar", "ExtraModeButton"};
 constexpr int kInterfaceStep = 200; // Config.spm, the largest, has 183 animations
 
 int interface_anim(int file, int anim) { return file == Plain || anim < 0 ? anim : file * kInterfaceStep + anim; }
@@ -52,7 +53,7 @@ constexpr Columns kColumns[] = {
     // Choices, help, cursor.
     {427, 432, 540, SelectMenu}, {433, 434, 546, Plain}, {435, 443, 548, HelpChip}, {444, 447, 528, MouseCursor}, {448, 448, 557, Loading},
     // The extras.
-    {449, 452, 559, Plain}, {453, 460, 566, ExtraMode}, {461, 466, 586, Plain}, {467, 472, 592, Plain}, {473, 478, 605, Plain},
+    {449, 452, 559, Plain}, {453, 460, 566, ExtraModeButton}, {461, 466, 586, Plain}, {467, 472, 592, Plain}, {473, 478, 605, Plain},
     {479, 484, 617, Plain}, {485, 492, 623, Plain}, {493, 503, 631, PlayList}, {504, 545, 642, Plain},
     // Colours: one more here, the save list's event name (703). Then the numbers at the end.
     {546, 563, 685, Plain}, {564, 608, 706, Plain}, {697, 706, 937, Plain},
@@ -114,7 +115,9 @@ std::unique_ptr<DatTable> parfait_remake_columns(const DatTable& system) {
     for (int c = 0; c < system.columns(); ++c) from.push_back(c), file.push_back(Plain);
     for (const auto& c : kColumns)
         for (int i = 0; i <= c.last - c.first; ++i) file[kColumnCount + c.from + i] = c.file;
-    std::fill_n(file.begin() + kColumnCount + 446, 11, Save); // the quick saves' digits
+    // Animations Majikoi A has no column for: the quick saves' digits; the sound bar's gauge and digits.
+    static const struct { int first, count, file; } kOwn[] = {{446, 11, Save}, {398, 1, SoundBar}, {400, 12, SoundBar}};
+    for (const auto& c : kOwn) std::fill_n(file.begin() + kColumnCount + c.first, c.count, c.file);
     auto table = system.with_columns(from);
     for (int c = 0; c < static_cast<int>(from.size()); ++c)
         if (file[c] != Plain) table->set_int(0, c, interface_anim(file[c], table->get_int(0, c)));

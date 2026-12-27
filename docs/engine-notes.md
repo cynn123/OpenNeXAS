@@ -1932,6 +1932,13 @@ Read from the game's program (built 2021-02-17, base `0x400000`) and data.
   (476, 477) and the number at the top left. The panel in play shows 12 saves (rows 16-27).
 - **Texts**: a font's four further numbers are gradient, weight, outline and shadow, -1 = what the player chose (`0x6140e0`).
 - **Choices** (`0x608b10`): centred in the height above the message window, or above the bar without one.
+- **Extras**: `0x019(mode, modes)` opens one and names the modes its bar may switch to (-1 = all in every script). The first
+  column of `CGMode.dat` and `ReplayMode.dat` is the tab an entry stands on; columns 563-565 are how many tabs CG, replay and
+  event have (6, 1, 0), 580-582 / 599-601 / 612-614 their place and step, drawn from `ExtraModeTabButton.spm` and, for the
+  one shown, `ExtraModeTabSelectButton.spm`. The replay's background is the music mode's with its title laid over it
+  (`Visual.dat`'s patch). Thumbnails are `T_<name>.png`.
+- **Sound bar** (`0x635be0`): the track's title (`BGMTitle.spm`) at (5, 12), its gauge (column 398) as far as it has got, and
+  played / whole time from (412, 413) on with the digits, colon and slash of columns 400-411, 414 and 415 apart.
 
 ### Editions sold one part at a time (2013-2016) and SPARK! (`GameProfile::engine_builtins`)
 

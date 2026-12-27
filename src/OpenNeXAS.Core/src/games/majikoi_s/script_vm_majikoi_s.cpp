@@ -209,7 +209,7 @@ bool ScriptVm::call_builtin_majikoi_s(const ScriptProgram& prog, uint32_t id, in
     case 0x015: { // EXE 0x58ea10: OpenExtraMode(mode_bit, mask) — 1=CG, 2=Music, 4=Replay, 8=Event (wait 0x200000)
         int mapped = I(0) == 1 ? builtin::OpenCgMode : I(0) == 2 ? builtin::OpenMusicMode
                    : I(0) == 4 ? builtin::OpenReplayMode : builtin::OpenEventMode;
-        scene_.menu_arg = I(0);
+        scene_.menu_arg = n > 1 ? I(1) : I(0); // the modes its bar may switch to: -1 = all in every script
         wait = {WaitKind::SystemMenu, mapped};
         return true;
     }

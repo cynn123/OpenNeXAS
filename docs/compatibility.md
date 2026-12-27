@@ -33,7 +33,7 @@ changes (see [Updating](#updating) at the end).
 | Maji de Watashi ni Koishinasai! A-5 (sold alone) | 真剣で私に恋しなさい！Ａ－５ | 2016 | [r27810](https://vndb.org/r27810) | MajikoiA | 🟢 Plays | 2026-12-22 |
 | Maji de Watashi ni Koishinasai!! SPARK | 真剣で私に恋しなさい！番外編 ―ＳＰＡＲＫ！― | 2016 | [r48097](https://vndb.org/r48097) | MajikoiA | 🟢 Plays | 2026-12-22 |
 | Maji de Watashi ni Koishinasai! A Plus Disk | 真剣で私に恋しなさい！Ａ プラスディスク | 2016-12-22 | [v20604](https://vndb.org/v20604) | MajikoiA | 🟢 Plays | 2026-12-23 |
-| Parfait Remake | パルフェリメイク | 2021 | [r90428](https://vndb.org/r90428) | MajikoiA | 🟡 Story, saves and choices; settings and extras not laid out yet | 2026-12-27 |
+| Parfait Remake | パルフェリメイク | 2021 | [r90428](https://vndb.org/r90428) | MajikoiA | 🟡 Story, saves, choices and extras; settings not laid out yet | 2026-12-27 |
 | BALDR SKY Dive1 "Lost Memory" (2009) | BALDR SKY Dive1 “Lost Memory” | 2009-03-27 | [r2540](https://vndb.org/r2540) | Majikoi | 🟡 Story plays, battles are passed over | 2026-12-24 |
 | BALDR SKY Dive2 "RECORDARE" (2009) | BALDR SKY Dive2 “RECORDARE” | 2009-11-27 | [r3727](https://vndb.org/r3727) | Majikoi | 🟡 Story plays, battles are passed over | 2026-12-24 |
 | BALDR SKY (Steam, Dive1+Dive2) | BALDR SKY | 2019-12-20 | [v1913](https://vndb.org/v1913) | Majikoi | 🟡 Starts | 2026-12-20 |
@@ -548,10 +548,9 @@ headless; pictures and sound still need a player's eye and ear.
 
 - Sweep: 179/179 scenes end, 38,728 lines. `support`: 168 scripts, 0 issues (functions a script defines itself included).
 - Seen in drawn frames: the opening and the title with all its buttons, the map where the next event is picked, message
-  window with faces, choices, backlog, control bar, the window that asks before leaving. A save loads back to the same line.
-- Not done: the save list (3 x 4 pictures a page here), the settings pages and the extras show Majikoi A's layout with
-  parts missing or out of place. Choices have the wrong text colour.
-- The settings' "unlock all" opens nothing yet.
+  window with faces, choices, backlog, control bar, the window that asks before leaving, the save and load lists with their
+  panel, the CG list with a tab for each heroine, the music mode and the replay. A save loads back to the same line.
+- Not done: the settings pages show Majikoi A's layout with parts missing or out of place.
 
 ### Maji de Watashi ni Koishinasai! A-1 to A-5 sold alone, and SPARK!
 

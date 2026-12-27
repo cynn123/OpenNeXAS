@@ -38,6 +38,7 @@ public:
     int loops(const std::string& channel) const;
     // How far what plays on a channel has got, in ms of the source; -1 when nothing plays.
     int position_ms(const std::string& channel) const;
+    int length_ms(const std::string& channel) const; // the whole of it
     void set_master(float volume);
     // Extra gain for the "bgm*" and "se*" channels: the exe lowers them while a voice sounds
     // (config rows 158 / 159, CBGM 0x41ce60 / CSE 0x420690).

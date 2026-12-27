@@ -126,6 +126,8 @@ public:
     Json button(int row);
     // The picture behind a system screen (Parfait Remake's MenuWallpaper.dat): 0 backlog, 2 save, 3 load, 4 settings.
     AssetRef menu_wallpaper(int row);
+    // The tab each row of CGMode.dat / ReplayMode.dat / EventMode.dat stands on (Parfait Remake; else empty).
+    std::vector<int> extras_tabs(const std::string& table) const;
     Json visual_images(int row);
     Json visual_thumbnail(int row) const;
     // A Config.pac table's int cells, row by row (CGMode.dat, MusicMode.dat, ReplayMode.dat,
